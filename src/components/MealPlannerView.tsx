@@ -25,6 +25,8 @@ import {
   getTodayIso,
 } from '../data/seedData';
 import { ForgeButton, ForgeIconButton } from './ForgeButton';
+import AnimatedContent from '@/components/AnimatedContent';
+import { postAiJson } from '../lib/aiClient';
 
 interface MealPlannerViewProps {
   state: MealPlannerState;
@@ -197,18 +199,17 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
     setAiLoading(true);
     setAiError(null);
     try {
-      const res = await fetch('/api/ai/meal-suggest', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = await postAiJson<any>(
+        '/api/ai/meal-suggest',
+        {
           craving: aiCraving || 'High-protein, wholesome Mediterranean-style meal',
           mealSlot: aiSlot,
           targetCalories: Math.round(state.targets.calories / 3.5),
           targetProtein: Math.round(state.targets.protein / 3.5),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to generate recipe.');
+        },
+        'Failed to generate recipe.',
+      );
 
       const newRecipe: MealRecipe = {
         id: `rec-ai-${Date.now()}`,
@@ -256,7 +257,14 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
 
   return (
     <div data-theme="light" className="h-full overflow-y-auto bg-transparent text-[#1E261B]">
-      <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7">
+      <AnimatedContent
+        trigger="mount"
+        distance={16}
+        duration={0.45}
+        stagger={0.05}
+        scale={0.99}
+        className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7"
+      >
         {/* Culinary Glass Header */}
         <header className="rounded-3xl glass-board-meals p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-1.5">
@@ -973,7 +981,7 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
             </section>
           </div>
         )}
-      </div>
+      </AnimatedContent>
 
       {/* Slot Picker Modal */}
       {slotPicker && (

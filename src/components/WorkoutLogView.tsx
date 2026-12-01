@@ -35,6 +35,8 @@ import type {
 } from '../types/forge';
 import { EXERCISE_LIBRARY, formatShortDate, getTodayIso } from '../data/seedData';
 import { ForgeButton, ForgeIconButton } from './ForgeButton';
+import AnimatedContent from '@/components/AnimatedContent';
+import { postAiJson } from '../lib/aiClient';
 
 interface WorkoutLogViewProps {
   preferredWeightUnit: 'kg' | 'lbs';
@@ -351,19 +353,18 @@ export function WorkoutLogView({
         .slice(0, 3)
         .map((w) => `${w.date}: ${w.title} (${w.totalSets} sets, ${w.totalVolumeKg} kg)`)
         .join('; ');
-      const res = await fetch('/api/ai/workout-coach', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = await postAiJson<any>(
+        '/api/ai/workout-coach',
+        {
           goal: aiGoal,
           equipment: aiEquipment,
           daysPerWeek: aiDaysPerWeek,
           isDeload: activeDeloadWeek,
           recentSummary,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not generate workout program.');
+        },
+        'Could not generate workout program.',
+      );
       setAiResult(data);
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Request failed');
@@ -383,7 +384,14 @@ export function WorkoutLogView({
 
   return (
     <div data-theme="dark" className="h-full overflow-y-auto bg-transparent text-[#F3F1EE] dark-scheme">
-      <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7">
+      <AnimatedContent
+        trigger="mount"
+        distance={16}
+        duration={0.45}
+        stagger={0.05}
+        scale={0.99}
+        className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7"
+      >
         {/* Smoked Glass Header */}
         <header className="rounded-3xl glass-board-workout p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-1.5">
@@ -1422,7 +1430,7 @@ export function WorkoutLogView({
             </section>
           </div>
         )}
-      </div>
+      </AnimatedContent>
     </div>
   );
 }

@@ -21,6 +21,7 @@ import type {
 } from '../types/forge';
 import { BUILT_IN_RECIPES, getTodayIso } from '../data/seedData';
 import { ForgeButton } from './ForgeButton';
+import AnimatedContent from '@/components/AnimatedContent';
 
 interface ForgeHomeProps {
   user: User | null;
@@ -158,7 +159,14 @@ export function ForgeHome({
 
   return (
     <div data-theme="light" className="h-full overflow-y-auto px-5 py-7 sm:px-9 sm:py-9 bg-transparent text-zinc-950">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <AnimatedContent
+        trigger="mount"
+        distance={16}
+        duration={0.45}
+        stagger={0.055}
+        scale={0.99}
+        className="max-w-6xl mx-auto space-y-6"
+      >
         {/* Top Greeting Bar */}
         <header className="glass-board rounded-3xl px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1">
@@ -342,7 +350,15 @@ export function ForgeHome({
         </section>
 
         {/* Cross-Module Glass KPI Strip */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <AnimatedContent
+          trigger="mount"
+          distance={16}
+          duration={0.46}
+          delay={0.08}
+          stagger={0.045}
+          scale={0.985}
+          className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+        >
           <button
             type="button"
             onClick={() => onOpenTool('planner')}
@@ -420,10 +436,18 @@ export function ForgeHome({
               {workouts.length} workouts · {topStreak}d top streak
             </div>
           </button>
-        </section>
+        </AnimatedContent>
 
         {/* Five Suite Launch Glass Boards */}
-        <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <AnimatedContent
+          trigger="mount"
+          distance={18}
+          duration={0.48}
+          delay={0.14}
+          stagger={0.05}
+          scale={0.985}
+          className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"
+        >
           {modules.map((mod) => {
             const Icon = mod.icon;
             return (
@@ -458,8 +482,8 @@ export function ForgeHome({
               </button>
             );
           })}
-        </section>
-      </div>
+        </AnimatedContent>
+      </AnimatedContent>
     </div>
   );
 }

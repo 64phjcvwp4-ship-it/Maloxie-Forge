@@ -30,6 +30,7 @@ import type {
 } from '../types/forge';
 import { formatShortDate, getTodayIso } from '../data/seedData';
 import { ForgeButton } from './ForgeButton';
+import AnimatedContent from '@/components/AnimatedContent';
 
 interface BodyProgressViewProps {
   unitSystem: 'metric' | 'imperial';
@@ -233,7 +234,14 @@ export function BodyProgressView({
 
   return (
     <div data-theme="light" className="h-full overflow-y-auto bg-transparent text-[#0F1B2D]">
-      <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7">
+      <AnimatedContent
+        trigger="mount"
+        distance={16}
+        duration={0.45}
+        stagger={0.05}
+        scale={0.99}
+        className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7"
+      >
         {/* Glass Header */}
         <header className="rounded-3xl glass-board-body p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-1.5">
@@ -1069,7 +1077,7 @@ export function BodyProgressView({
             </section>
           </div>
         )}
-      </div>
+      </AnimatedContent>
     </div>
   );
 }

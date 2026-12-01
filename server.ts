@@ -26,6 +26,15 @@ function getAiClient(): GoogleGenAI | null {
   });
 }
 
+function parseGeminiJson<T = Record<string, unknown>>(raw: string | undefined): T {
+  const trimmed = (raw ?? '{}').trim();
+  const unfenced = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(unfenced || '{}') as T;
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
@@ -90,7 +99,7 @@ async function startServer() {
         },
       });
 
-      const parsed = JSON.parse((response.text ?? '{}').trim());
+      const parsed = parseGeminiJson(response.text);
       res.json(parsed);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to generate workout recommendation.';
@@ -153,7 +162,7 @@ async function startServer() {
         },
       });
 
-      const parsed = JSON.parse((response.text ?? '{}').trim());
+      const parsed = parseGeminiJson(response.text);
       res.json(parsed);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to generate habit insights.';
@@ -210,7 +219,7 @@ async function startServer() {
         },
       });
 
-      const parsed = JSON.parse((response.text ?? '{}').trim());
+      const parsed = parseGeminiJson(response.text);
       res.json(parsed);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to generate study sprint plan.';
@@ -279,13 +288,30 @@ async function startServer() {
         },
       });
 
-      const parsed = JSON.parse((response.text ?? '{}').trim());
+      const parsed = parseGeminiJson(response.text);
       res.json(parsed);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to generate meal suggestion.';
       res.status(500).json({ error: message });
     }
   });
+
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  app.use(
+    '/api',
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction,
+    ) => {
+      const message = err instanceof Error ? err.message : 'Unexpected API error.';
+      res.status(400).json({ error: message });
+    },
+  );
 
   if (!isProduction) {
     const vite = await createViteServer({

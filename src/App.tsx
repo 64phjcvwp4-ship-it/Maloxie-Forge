@@ -84,6 +84,60 @@ const NAV_ITEMS: { id: ToolId; label: string; icon: typeof Home; activeTint: str
   { id: 'habits', label: 'Habit Tracker', icon: Flame, activeTint: '#6d28d9' },
 ];
 
+const TOPBAR_THEMES: Record<
+  ToolId,
+  {
+    barClass: string;
+    subtitleClass: string;
+    buttonTint: string;
+    buttonTextClass: string;
+    dark: boolean;
+  }
+> = {
+  home: {
+    barClass: 'bg-white/48 border-zinc-200/60 text-zinc-950',
+    subtitleClass: 'text-zinc-500',
+    buttonTint: '#ffffff',
+    buttonTextClass: 'text-zinc-950',
+    dark: false,
+  },
+  planner: {
+    barClass: 'bg-[#FBF6E8]/48 border-[#7F011F]/10 text-[#1F1A17]',
+    subtitleClass: 'text-[#7F011F]/80',
+    buttonTint: '#FBF6E8',
+    buttonTextClass: 'text-[#1F1A17]',
+    dark: false,
+  },
+  meals: {
+    barClass: 'bg-[#F3F5EE]/48 border-[#A84A28]/10 text-[#1D241C]',
+    subtitleClass: 'text-[#A84A28]/85',
+    buttonTint: '#F3F5EE',
+    buttonTextClass: 'text-[#1D241C]',
+    dark: false,
+  },
+  workout: {
+    barClass: 'bg-[#0B0B0E]/52 border-[#E89B3C]/14 text-[#F3F1EE]',
+    subtitleClass: 'text-[#E89B3C]',
+    buttonTint: '#1B1B22',
+    buttonTextClass: 'text-[#F3F1EE]',
+    dark: true,
+  },
+  body: {
+    barClass: 'bg-[#EFF4FA]/48 border-[#1D4ED8]/10 text-[#0F172A]',
+    subtitleClass: 'text-[#1D4ED8]/85',
+    buttonTint: '#EFF4FA',
+    buttonTextClass: 'text-[#0F172A]',
+    dark: false,
+  },
+  habits: {
+    barClass: 'bg-[#141022]/52 border-[#A78BFA]/15 text-[#F5F3FF]',
+    subtitleClass: 'text-[#A78BFA]',
+    buttonTint: '#231D3A',
+    buttonTextClass: 'text-[#F5F3FF]',
+    dark: true,
+  },
+};
+
 function sanitizeId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-').slice(0, 120);
   return cleaned || `id-${Date.now()}`;
@@ -552,6 +606,7 @@ export default function App() {
   };
 
   const activeNavMeta = NAV_ITEMS.find((n) => n.id === activeTool) || NAV_ITEMS[0];
+  const topbarTheme = TOPBAR_THEMES[activeTool];
 
   const selectTool = (tool: ToolId) => {
     setActiveTool(tool);
@@ -561,31 +616,9 @@ export default function App() {
   return (
     <div
       data-theme="light"
-      className="min-h-dvh h-dvh grid grid-cols-1 md:grid-cols-[268px_1fr] bg-white text-zinc-950 overflow-hidden print:block print:h-auto print:overflow-visible"
+      className="min-h-dvh h-dvh grid grid-cols-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[268px_1fr] bg-white text-zinc-950 overflow-hidden print:block print:h-auto print:overflow-visible"
     >
       <ForgeCrosshair activeTool={activeTool} />
-      {/* Mobile Topbar */}
-      <header className="md:hidden flex items-center gap-3 px-4 py-2.5 bg-white/75 backdrop-blur-2xl border-b border-white/70 shadow-[0_4px_20px_-8px_rgba(9,9,11,0.08)] shrink-0 no-print">
-        <ForgeIconButton
-          iconSize="md"
-          tint="#ffffff"
-          opacity={0.85}
-          onClick={() => setMobileMenuOpen(true)}
-          aria-label="Open navigation"
-          className="text-zinc-950"
-        >
-          <Menu className="w-4 h-4" />
-        </ForgeIconButton>
-        <div className="flex items-center gap-2 font-display font-bold text-base text-zinc-950 whitespace-nowrap">
-          <img
-            src="/assets/aistudio/maloxie-logo_5b8c7c60.png"
-            alt="Maloxie Forge"
-            className="w-6 h-6 object-contain"
-          />
-          <span>Maloxie Forge</span>
-        </div>
-        <span className="ml-auto text-xs text-zinc-500 truncate">{activeNavMeta.label}</span>
-      </header>
 
       {/* Mobile Scrim */}
       {mobileMenuOpen && (
@@ -707,8 +740,39 @@ export default function App() {
       </aside>
 
       {/* Main Content Viewport */}
-      <main className="relative min-w-0 flex flex-col h-full overflow-hidden bg-white print:h-auto print:overflow-visible print:bg-white">
+      <main className="relative min-w-0 min-h-0 flex flex-col h-full overflow-hidden print:h-auto print:overflow-visible print:bg-white">
         <ForgeBackground activeTool={activeTool} />
+
+        {/* Mobile Topbar (blends directly over active category backdrop) */}
+        <header
+          className={`md:hidden relative z-20 flex items-center gap-3 px-4 py-2.5 backdrop-blur-xl border-b transition-colors duration-300 shrink-0 no-print ${topbarTheme.barClass}`}
+        >
+          <ForgeIconButton
+            iconSize="md"
+            tint={topbarTheme.buttonTint}
+            opacity={0.75}
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Open navigation"
+            className={topbarTheme.buttonTextClass}
+          >
+            <Menu className="w-4 h-4" />
+          </ForgeIconButton>
+          <div className="flex items-center gap-2 font-display font-bold text-base whitespace-nowrap">
+            <img
+              src={
+                topbarTheme.dark
+                  ? '/assets/aistudio/maloxie-logo-white_8c44896e.png'
+                  : '/assets/aistudio/maloxie-logo_5b8c7c60.png'
+              }
+              alt="Maloxie Forge"
+              className="w-6 h-6 object-contain"
+            />
+            <span>Maloxie Forge</span>
+          </div>
+          <span className={`ml-auto text-xs font-medium truncate ${topbarTheme.subtitleClass}`}>
+            {activeNavMeta.label}
+          </span>
+        </header>
 
         {authError && (
           <div className="relative z-10 px-5 py-2.5 bg-rose-50/85 backdrop-blur-xl border-b border-rose-200 text-xs text-rose-900 flex items-center justify-between gap-3 shrink-0 no-print">

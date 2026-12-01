@@ -12,6 +12,8 @@ import {
 import type { HabitCategory, HabitItem } from '../types/forge';
 import { getTodayIso } from '../data/seedData';
 import { ForgeButton } from './ForgeButton';
+import AnimatedContent from '@/components/AnimatedContent';
+import { postAiJson } from '../lib/aiClient';
 
 interface HabitTrackerViewProps {
   habits: HabitItem[];
@@ -167,10 +169,10 @@ export function HabitTrackerView({
     setAiLoading(true);
     setAiError(null);
     try {
-      const res = await fetch('/api/ai/habit-insights', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = await postAiJson<any>(
+        '/api/ai/habit-insights',
+        {
           focusGoal,
           habits: habits.map((h) => ({
             name: h.name,
@@ -179,10 +181,9 @@ export function HabitTrackerView({
             completedToday: h.completedToday,
             reminderTime: h.reminderTime,
           })),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not generate habit insights.');
+        },
+        'Could not generate habit insights.',
+      );
       setAiInsights(data);
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Request failed');
@@ -193,7 +194,14 @@ export function HabitTrackerView({
 
   return (
     <div data-theme="dark" className="h-full overflow-y-auto bg-transparent text-[#F5F3FF] dark-scheme">
-      <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7">
+      <AnimatedContent
+        trigger="mount"
+        distance={16}
+        duration={0.45}
+        stagger={0.05}
+        scale={0.99}
+        className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7"
+      >
         {/* Twilight Glass Header */}
         <header className="rounded-3xl glass-board-habits p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-1.5">
@@ -669,7 +677,7 @@ export function HabitTrackerView({
             </section>
           </div>
         </div>
-      </div>
+      </AnimatedContent>
     </div>
   );
 }

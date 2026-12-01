@@ -17,6 +17,8 @@ import {
 import type { StudyPlannerState, StudyTask } from '../types/forge';
 import { formatShortDate, getMondayIso, getTodayIso } from '../data/seedData';
 import { ForgeButton } from './ForgeButton';
+import AnimatedContent from '@/components/AnimatedContent';
+import { postAiJson } from '../lib/aiClient';
 
 interface StudyPlannerViewProps {
   state: StudyPlannerState;
@@ -190,17 +192,18 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
     setAiError(null);
     try {
       const sub = subjectById(aiSubjectId);
-      const res = await fetch('/api/ai/study-plan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await postAiJson<{
+        strategyNote: string;
+        tasks: { title: string; durationMinutes: number; method: string }[];
+      }>(
+        '/api/ai/study-plan',
+        {
           subject: sub ? `${sub.code} ${sub.name}` : 'General Course',
           topic: aiTopic || 'Active recall review and problem practice',
           availableMinutes: aiMinutes,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not generate study sprint.');
+        },
+        'Could not generate study sprint.',
+      );
       setAiPlan(data);
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Request failed');
@@ -216,7 +219,14 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
 
   return (
     <div data-theme="light" className="h-full overflow-y-auto bg-transparent text-[#1F1215] [color-scheme:light]">
-      <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7">
+      <AnimatedContent
+        trigger="mount"
+        distance={16}
+        duration={0.45}
+        stagger={0.05}
+        scale={0.99}
+        className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7 print:visible"
+      >
         {/* Editorial Glass Header */}
         <header className="rounded-3xl glass-board-study text-[#1F1215] p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 print-surface">
           <div className="space-y-1.5">
@@ -1220,7 +1230,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
             </section>
           </div>
         )}
-      </div>
+      </AnimatedContent>
     </div>
   );
 }
