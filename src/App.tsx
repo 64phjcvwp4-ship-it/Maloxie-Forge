@@ -1,0 +1,878 @@
+import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import {
+  BookOpen,
+  Dumbbell,
+  Flame,
+  Home,
+  LogIn,
+  LogOut,
+  Menu,
+  Scale,
+  Utensils,
+  X,
+} from 'lucide-react';
+import {
+  auth,
+  db,
+  ensureUserWorkspace,
+  handleFirestoreError,
+  OperationType,
+  signInWithGoogle,
+  signOutForge,
+  testFirestoreConnection,
+} from './lib/firebase';
+import {
+  createSeedBodyGoals,
+  createSeedBodyWins,
+  createSeedClothingSizes,
+  createSeedHabits,
+  createSeedMealState,
+  createSeedMeasurementLogs,
+  createSeedPRs,
+  createSeedStudyState,
+  createSeedTrainingGoals,
+  createSeedWeightLogs,
+  createSeedWorkouts,
+  createSeedWorkoutTemplates,
+} from './data/seedData';
+import type {
+  BodyGoalSettings,
+  BodyWinItem,
+  ClothingSizeItem,
+  HabitItem,
+  MealPlannerState,
+  MeasurementLogItem,
+  PersonalRecordItem,
+  PhotoSetItem,
+  StudyPlannerState,
+  ToolId,
+  TrainingGoalItem,
+  WeightLogItem,
+  WorkoutLogItem,
+  WorkoutTemplateItem,
+} from './types/forge';
+import { ForgeHome } from './components/ForgeHome';
+import { StudyPlannerView } from './components/StudyPlannerView';
+import { MealPlannerView } from './components/MealPlannerView';
+import { calcE1RM, WorkoutLogView } from './components/WorkoutLogView';
+import { BodyProgressView } from './components/BodyProgressView';
+import { HabitTrackerView } from './components/HabitTrackerView';
+
+const NAV_ITEMS: { id: ToolId; label: string; icon: typeof Home }[] = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'planner', label: 'Study Planner', icon: BookOpen },
+  { id: 'meals', label: 'Meal Planner', icon: Utensils },
+  { id: 'workout', label: 'Workout Log', icon: Dumbbell },
+  { id: 'body', label: 'Body Progress', icon: Scale },
+  { id: 'habits', label: 'Habit Tracker', icon: Flame },
+];
+
+function sanitizeId(raw: string): string {
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-').slice(0, 120);
+  return cleaned || `id-${Date.now()}`;
+}
+
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefined(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
+export default function App() {
+  const [activeTool, setActiveTool] = useState<ToolId>('home');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Auth State
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  // Workspace Preferences
+  const [preferredWeightUnit, setPreferredWeightUnit] = useState<'kg' | 'lbs'>('kg');
+  const [bodyUnitSystem, setBodyUnitSystem] = useState<'metric' | 'imperial'>('metric');
+  const [activeDeloadWeek, setActiveDeloadWeek] = useState(false);
+  const [bodyGoals, setBodyGoals] = useState<BodyGoalSettings>(() => createSeedBodyGoals());
+
+  // Module States (seeded for instant interactive use; synced with Firestore when signed in)
+  const [studyState, setStudyState] = useState<StudyPlannerState>(() => createSeedStudyState());
+  const [mealState, setMealState] = useState<MealPlannerState>(() => createSeedMealState());
+  const [workouts, setWorkouts] = useState<WorkoutLogItem[]>(() => createSeedWorkouts());
+  const [workoutTemplates, setWorkoutTemplates] = useState<WorkoutTemplateItem[]>(() =>
+    createSeedWorkoutTemplates(),
+  );
+  const [personalRecords, setPersonalRecords] = useState<PersonalRecordItem[]>(() => createSeedPRs());
+  const [trainingGoals, setTrainingGoals] = useState<TrainingGoalItem[]>(() =>
+    createSeedTrainingGoals(),
+  );
+  const [weightLogs, setWeightLogs] = useState<WeightLogItem[]>(() => createSeedWeightLogs());
+  const [measurementLogs, setMeasurementLogs] = useState<MeasurementLogItem[]>(() =>
+    createSeedMeasurementLogs(),
+  );
+  const [clothingSizes, setClothingSizes] = useState<ClothingSizeItem[]>(() =>
+    createSeedClothingSizes(),
+  );
+  const [bodyWins, setBodyWins] = useState<BodyWinItem[]>(() => createSeedBodyWins());
+  const [photoSets, setPhotoSets] = useState<PhotoSetItem[]>([]);
+  const [habits, setHabits] = useState<HabitItem[]>(() => createSeedHabits());
+
+  // Verify Firestore connectivity on mount
+  useEffect(() => {
+    void testFirestoreConnection();
+  }, []);
+
+  // Seed starter subcollections on first sign-in if empty
+  const seedWorkspaceIfEmpty = useCallback(async (uid: string) => {
+    try {
+      const plannerRef = doc(db, 'users', uid, 'planner', 'state');
+      const plannerSnap = await getDoc(plannerRef);
+      if (!plannerSnap.exists()) {
+        await setDoc(
+          plannerRef,
+          stripUndefined({
+            ownerId: uid,
+            ...createSeedStudyState(),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }),
+        );
+      }
+
+      const mealRef = doc(db, 'users', uid, 'mealPlanner', 'state');
+      const mealSnap = await getDoc(mealRef);
+      if (!mealSnap.exists()) {
+        await setDoc(
+          mealRef,
+          stripUndefined({
+            ownerId: uid,
+            ...createSeedMealState(),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          }),
+        );
+      }
+
+      const seedCollectionIfEmpty = async <T extends { id: string }>(
+        colName: string,
+        items: T[],
+        skipCreatedAt = false,
+      ) => {
+        const colRef = collection(db, 'users', uid, colName);
+        const q = query(colRef, where('ownerId', '==', uid));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+          await Promise.all(
+            items.map((item) => {
+              const { id, ...rest } = item;
+              return setDoc(
+                doc(db, 'users', uid, colName, sanitizeId(id)),
+                stripUndefined({
+                  ownerId: uid,
+                  ...rest,
+                  ...(skipCreatedAt ? {} : { createdAt: serverTimestamp() }),
+                  updatedAt: serverTimestamp(),
+                }),
+              );
+            }),
+          );
+        }
+      };
+
+      await Promise.all([
+        seedCollectionIfEmpty('workouts', createSeedWorkouts()),
+        seedCollectionIfEmpty('workoutTemplates', createSeedWorkoutTemplates()),
+        seedCollectionIfEmpty('personalRecords', createSeedPRs(), true),
+        seedCollectionIfEmpty('trainingGoals', createSeedTrainingGoals()),
+        seedCollectionIfEmpty('weightLogs', createSeedWeightLogs()),
+        seedCollectionIfEmpty('measurementLogs', createSeedMeasurementLogs()),
+        seedCollectionIfEmpty('clothingSizes', createSeedClothingSizes()),
+        seedCollectionIfEmpty('bodyWins', createSeedBodyWins()),
+        seedCollectionIfEmpty('habits', createSeedHabits()),
+      ]);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `users/${uid}`);
+    }
+  }, []);
+
+  // Auth listener + Firestore realtime sync
+  useEffect(() => {
+    let unsubs: (() => void)[] = [];
+
+    const unsubAuth = onAuthStateChanged(auth, async (nextUser) => {
+      unsubs.forEach((u) => u());
+      unsubs = [];
+
+      setUser(nextUser);
+      setAuthLoading(false);
+
+      if (!nextUser) {
+        return;
+      }
+
+      try {
+        await ensureUserWorkspace(nextUser);
+        await seedWorkspaceIfEmpty(nextUser.uid);
+      } catch (err) {
+        setAuthError(err instanceof Error ? err.message : 'Workspace initialization failed.');
+        return;
+      }
+
+      const uid = nextUser.uid;
+
+      // Root Workspace Preferences
+      unsubs.push(
+        onSnapshot(
+          doc(db, 'users', uid),
+          (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data();
+            if (d.preferredWeightUnit === 'kg' || d.preferredWeightUnit === 'lbs') {
+              setPreferredWeightUnit(d.preferredWeightUnit);
+            }
+            if (d.bodyUnitSystem === 'metric' || d.bodyUnitSystem === 'imperial') {
+              setBodyUnitSystem(d.bodyUnitSystem);
+            }
+            if (typeof d.activeDeloadWeek === 'boolean') {
+              setActiveDeloadWeek(d.activeDeloadWeek);
+            }
+            if (d.bodyGoals && typeof d.bodyGoals === 'object') {
+              setBodyGoals(d.bodyGoals as BodyGoalSettings);
+            }
+          },
+          (err) => handleFirestoreError(err, OperationType.GET, `users/${uid}`),
+        ),
+      );
+
+      // Study Planner State
+      unsubs.push(
+        onSnapshot(
+          doc(db, 'users', uid, 'planner', 'state'),
+          (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data();
+            setStudyState({
+              subjects: d.subjects || [],
+              tasks: d.tasks || [],
+              timeBlocks: d.timeBlocks || [],
+              sessions: d.sessions || [],
+              assignments: d.assignments || [],
+              exams: d.exams || [],
+              grades: d.grades || [],
+              resources: d.resources || [],
+              dailyEntries: d.dailyEntries || {},
+              weeklyReviews: d.weeklyReviews || {},
+              goals: d.goals || [],
+              wins: d.wins || [],
+              dailyStudyGoalHours: Number(d.dailyStudyGoalHours) || 4,
+              pomodoroSettings: d.pomodoroSettings || { focusMin: 25, shortBreakMin: 5, longBreakMin: 15 },
+            });
+          },
+          (err) => handleFirestoreError(err, OperationType.GET, `users/${uid}/planner/state`),
+        ),
+      );
+
+      // Meal Planner State
+      unsubs.push(
+        onSnapshot(
+          doc(db, 'users', uid, 'mealPlanner', 'state'),
+          (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data();
+            setMealState({
+              planningHorizonWeeks: Number(d.planningHorizonWeeks) || 2,
+              daysMap: d.daysMap || {},
+              customRecipes: d.customRecipes || [],
+              favoriteIds: d.favoriteIds || [],
+              targets: d.targets || { calories: 2150, protein: 150, carbs: 210, fat: 72, weeklyBudget: 120 },
+              householdMultiplier: Number(d.householdMultiplier) || 1,
+              checkedKeys: d.checkedKeys || [],
+              alreadyHaveKeys: d.alreadyHaveKeys || [],
+              manualItems: d.manualItems || [],
+              completedPrepTaskIds: d.completedPrepTaskIds || [],
+              currencyCode: d.currencyCode || 'USD',
+              regionalPriceFactor: Number(d.regionalPriceFactor) || 1,
+            });
+          },
+          (err) => handleFirestoreError(err, OperationType.GET, `users/${uid}/mealPlanner/state`),
+        ),
+      );
+
+      const listenCol = <T extends { id: string }>(
+        colName: string,
+        setter: (items: T[]) => void,
+        sortFn?: (a: T, b: T) => number,
+      ) => {
+        const q = query(collection(db, 'users', uid, colName), where('ownerId', '==', uid));
+        unsubs.push(
+          onSnapshot(
+            q,
+            (snap) => {
+              const items = snap.docs.map((docSnap) => ({
+                ...(docSnap.data() as Omit<T, 'id'>),
+                id: docSnap.id,
+              })) as T[];
+              if (sortFn) items.sort(sortFn);
+              setter(items);
+            },
+            (err) => handleFirestoreError(err, OperationType.LIST, `users/${uid}/${colName}`),
+          ),
+        );
+      };
+
+      listenCol<WorkoutLogItem>('workouts', setWorkouts, (a, b) => b.date.localeCompare(a.date));
+      listenCol<WorkoutTemplateItem>('workoutTemplates', setWorkoutTemplates);
+      listenCol<PersonalRecordItem>('personalRecords', setPersonalRecords);
+      listenCol<TrainingGoalItem>('trainingGoals', setTrainingGoals);
+      listenCol<WeightLogItem>('weightLogs', setWeightLogs, (a, b) => a.date.localeCompare(b.date));
+      listenCol<MeasurementLogItem>('measurementLogs', setMeasurementLogs, (a, b) =>
+        a.date.localeCompare(b.date),
+      );
+      listenCol<ClothingSizeItem>('clothingSizes', setClothingSizes, (a, b) =>
+        b.date.localeCompare(a.date),
+      );
+      listenCol<BodyWinItem>('bodyWins', setBodyWins, (a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+        return b.date.localeCompare(a.date);
+      });
+      listenCol<PhotoSetItem>('photoSets', setPhotoSets, (a, b) => a.date.localeCompare(b.date));
+      listenCol<HabitItem>('habits', setHabits);
+    });
+
+    return () => {
+      unsubAuth();
+      unsubs.forEach((u) => u());
+    };
+  }, [seedWorkspaceIfEmpty]);
+
+  const handleSignIn = async () => {
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Sign-in could not complete.');
+    }
+  };
+
+  const handleSignOut = async () => {
+    setAuthError(null);
+    try {
+      await signOutForge();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Sign-out failed.');
+    }
+  };
+
+  /* ==================== PERSISTENCE HANDLERS ==================== */
+  const updateRootWorkspace = async (patch: Record<string, unknown>) => {
+    if (!user) return;
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        ...stripUndefined(patch),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+    }
+  };
+
+  const handleStudyChange = async (next: StudyPlannerState) => {
+    setStudyState(next);
+    if (!user) return;
+    try {
+      const ref = doc(db, 'users', user.uid, 'planner', 'state');
+      await updateDoc(
+        ref,
+        stripUndefined({
+          ...next,
+          updatedAt: serverTimestamp(),
+        }),
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}/planner/state`);
+    }
+  };
+
+  const handleMealChange = async (next: MealPlannerState) => {
+    setMealState(next);
+    if (!user) return;
+    try {
+      const ref = doc(db, 'users', user.uid, 'mealPlanner', 'state');
+      await updateDoc(
+        ref,
+        stripUndefined({
+          ...next,
+          updatedAt: serverTimestamp(),
+        }),
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}/mealPlanner/state`);
+    }
+  };
+
+  const handleSaveWorkout = async (workout: WorkoutLogItem) => {
+    const cleanId = sanitizeId(workout.id);
+    const normalizedWorkout = { ...workout, id: cleanId };
+    setWorkouts((prev) => [normalizedWorkout, ...prev.filter((w) => w.id !== cleanId)]);
+
+    // Auto-detect PR updates
+    const updatedPRs: PersonalRecordItem[] = [];
+    const nextPRMap = new Map(personalRecords.map((p) => [p.exerciseName.toLowerCase(), p]));
+
+    for (const ex of normalizedWorkout.exercises) {
+      for (const s of ex.sets) {
+        if (!s.completed || s.isWarmup || s.weightKg <= 0 || s.reps <= 0) continue;
+        const e1rm = calcE1RM(s.weightKg, s.reps);
+        const setVol = Number((s.weightKg * s.reps).toFixed(1));
+        const key = ex.name.toLowerCase();
+        const existing = nextPRMap.get(key);
+        const isBetter =
+          !existing ||
+          s.weightKg > existing.bestWeightKg ||
+          e1rm > existing.bestEstimated1RMKg ||
+          setVol > existing.bestSetVolumeKg;
+
+        if (isBetter) {
+          const nextPr: PersonalRecordItem = {
+            id: existing?.id || sanitizeId(`pr-${key}`),
+            exerciseName: ex.name.slice(0, 100),
+            muscleGroup: ex.muscleGroup,
+            bestWeightKg: Math.max(s.weightKg, existing?.bestWeightKg ?? 0),
+            bestWeightReps:
+              s.weightKg >= (existing?.bestWeightKg ?? 0) ? s.reps : existing?.bestWeightReps ?? s.reps,
+            bestEstimated1RMKg: Math.max(e1rm, existing?.bestEstimated1RMKg ?? 0),
+            bestSetVolumeKg: Math.max(setVol, existing?.bestSetVolumeKg ?? 0),
+            achievedAt: normalizedWorkout.date,
+            workoutId: cleanId,
+          };
+          nextPRMap.set(key, nextPr);
+          updatedPRs.push(nextPr);
+        }
+      }
+    }
+
+    if (updatedPRs.length > 0) {
+      setPersonalRecords(Array.from(nextPRMap.values()));
+    }
+
+    if (!user) return;
+    try {
+      const { id: _ignored, ...workoutRest } = normalizedWorkout;
+      await setDoc(
+        doc(db, 'users', user.uid, 'workouts', cleanId),
+        stripUndefined({
+          ownerId: user.uid,
+          ...workoutRest,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }),
+      );
+
+      await Promise.all(
+        updatedPRs.map((pr) => {
+          const { id: prId, ...prRest } = pr;
+          return setDoc(
+            doc(db, 'users', user.uid, 'personalRecords', sanitizeId(prId)),
+            stripUndefined({
+              ownerId: user.uid,
+              ...prRest,
+              updatedAt: serverTimestamp(),
+            }),
+          );
+        }),
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}/workouts/${cleanId}`);
+    }
+  };
+
+  const createColItem = async <T extends { id: string }>(
+    colName: string,
+    item: T,
+    setter: React.Dispatch<React.SetStateAction<T[]>>,
+    prepend = true,
+  ) => {
+    const cleanId = sanitizeId(item.id);
+    const nextItem = { ...item, id: cleanId };
+    setter((prev) => (prepend ? [nextItem, ...prev] : [...prev, nextItem]));
+    if (!user) return;
+    try {
+      const { id: _id, ...rest } = nextItem;
+      await setDoc(
+        doc(db, 'users', user.uid, colName, cleanId),
+        stripUndefined({
+          ownerId: user.uid,
+          ...rest,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }),
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, `users/${user.uid}/${colName}/${cleanId}`);
+    }
+  };
+
+  const deleteColItem = async <T extends { id: string }>(
+    colName: string,
+    id: string,
+    setter: React.Dispatch<React.SetStateAction<T[]>>,
+  ) => {
+    setter((prev) => prev.filter((item) => item.id !== id));
+    if (!user) return;
+    try {
+      await deleteDoc(doc(db, 'users', user.uid, colName, sanitizeId(id)));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `users/${user.uid}/${colName}/${id}`);
+    }
+  };
+
+  const activeNavMeta = NAV_ITEMS.find((n) => n.id === activeTool) || NAV_ITEMS[0];
+
+  const selectTool = (tool: ToolId) => {
+    setActiveTool(tool);
+    setMobileMenuOpen(false);
+  };
+
+  return (
+    <div className="min-h-dvh h-dvh grid grid-cols-1 md:grid-cols-[268px_1fr] bg-[#09090b] text-[#fafafa] overflow-hidden print:block print:h-auto print:overflow-visible">
+      {/* Mobile Topbar */}
+      <header className="md:hidden flex items-center gap-3 px-4 py-2.5 bg-[#111113] border-b border-white/[0.11] shrink-0 no-print">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="Open navigation"
+          className="w-9 h-9 rounded-lg border border-white/[0.12] flex items-center justify-center text-[#fafafa]"
+        >
+          <Menu className="w-4 h-4" />
+        </button>
+        <div className="flex items-center gap-2 font-display font-bold text-base text-white whitespace-nowrap">
+          <img
+            src="/assets/aistudio/maloxie-logo-white_8c44896e.png"
+            alt="Maloxie Forge"
+            className="w-6 h-6 object-contain"
+          />
+          <span>Maloxie Forge</span>
+        </div>
+        <span className="ml-auto text-xs text-[#a1a1aa] truncate">{activeNavMeta.label}</span>
+      </header>
+
+      {/* Mobile Scrim */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/70 md:hidden no-print"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Unified Sidebar */}
+      <aside
+        className={`fixed md:static inset-y-0 left-0 z-40 w-[268px] bg-[#111113] border-r border-white/[0.11] flex flex-col gap-5 px-3.5 py-5 overflow-y-auto transition-transform duration-200 md:translate-x-0 no-print ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex items-center gap-3 px-2 pb-1">
+          <img
+            src="/assets/aistudio/maloxie-logo-white_8c44896e.png"
+            alt="Maloxie Forge"
+            className="w-9 h-9 object-contain shrink-0"
+          />
+          <div className="min-w-0">
+            <div className="font-display font-bold text-[17px] tracking-tight text-[#fafafa] truncate">
+              Maloxie Forge
+            </div>
+            <div className="text-[11px] text-[#a1a1aa] truncate">Unified Suite · One Sign-In</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Close navigation"
+            className="md:hidden ml-auto w-8 h-8 rounded-lg border border-white/[0.12] flex items-center justify-center text-[#a1a1aa]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <nav className="flex flex-col gap-1">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = activeTool === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => selectTool(item.id)}
+                className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-left text-sm font-medium transition border whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-white text-[#09090b] border-white font-semibold'
+                    : 'bg-transparent border-transparent text-[#a1a1aa] hover:bg-[#18181b] hover:text-[#fafafa]'
+                }`}
+              >
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#09090b]' : 'text-[#a1a1aa]'}`} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Single Sign-In Account Box */}
+        <div className="mt-auto pt-4 border-t border-white/[0.11] space-y-3">
+          {user ? (
+            <>
+              <div className="flex items-center gap-2.5 min-w-0">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'Account'}
+                    referrerPolicy="no-referrer"
+                    className="w-9 h-9 rounded-xl object-cover border border-white/[0.14] grayscale shrink-0"
+                  />
+                ) : (
+                  <div className="w-9 h-9 rounded-xl bg-[#18181b] border border-white/[0.14] flex items-center justify-center font-semibold text-xs shrink-0">
+                    {(user.displayName || user.email || 'M')[0].toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[#fafafa] truncate">
+                    {user.displayName || 'Maloxie Member'}
+                  </div>
+                  <div className="text-[11px] text-[#a1a1aa] truncate">{user.email}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-white/[0.14] text-xs font-semibold text-[#fafafa] hover:bg-[#18181b] transition whitespace-nowrap"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Sign out
+              </button>
+            </>
+          ) : (
+            <div className="space-y-2.5">
+              <p className="text-xs text-[#a1a1aa] leading-relaxed">
+                Sign in once with Google to sync all five tools across devices.
+              </p>
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={handleSignIn}
+                className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white text-[#09090b] text-xs font-semibold hover:bg-zinc-200 transition whitespace-nowrap"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Sign in with Google</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* Main Content Viewport */}
+      <main className="min-w-0 flex flex-col h-full overflow-hidden print:h-auto print:overflow-visible">
+        {authError && (
+          <div className="px-5 py-2.5 bg-[#18181b] border-b border-white/25 text-xs text-white flex items-center justify-between gap-3 shrink-0 no-print">
+            <span>{authError}</span>
+            <button type="button" onClick={() => setAuthError(null)} className="underline shrink-0">
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        <div className="flex-1 min-h-0 overflow-hidden print:overflow-visible">
+          {activeTool === 'home' && (
+            <ForgeHome
+              user={user}
+              authLoading={authLoading}
+              onSignIn={handleSignIn}
+              onOpenTool={selectTool}
+              studyState={studyState}
+              mealState={mealState}
+              workouts={workouts}
+              weightLogs={weightLogs}
+              targetWeightKg={bodyGoals.targetWeightKg}
+              habits={habits}
+            />
+          )}
+
+          {activeTool === 'planner' && (
+            <StudyPlannerView state={studyState} onChange={handleStudyChange} />
+          )}
+
+          {activeTool === 'meals' && (
+            <MealPlannerView state={mealState} onChange={handleMealChange} />
+          )}
+
+          {activeTool === 'workout' && (
+            <WorkoutLogView
+              preferredWeightUnit={preferredWeightUnit}
+              onChangeWeightUnit={(unit) => {
+                setPreferredWeightUnit(unit);
+                void updateRootWorkspace({ preferredWeightUnit: unit });
+              }}
+              activeDeloadWeek={activeDeloadWeek}
+              onToggleDeloadWeek={(active) => {
+                setActiveDeloadWeek(active);
+                void updateRootWorkspace({ activeDeloadWeek: active });
+              }}
+              workouts={workouts}
+              templates={workoutTemplates}
+              personalRecords={personalRecords}
+              trainingGoals={trainingGoals}
+              onSaveWorkout={handleSaveWorkout}
+              onDeleteWorkout={(id) => void deleteColItem('workouts', id, setWorkouts)}
+              onSaveTemplate={(tpl) =>
+                void createColItem('workoutTemplates', tpl, setWorkoutTemplates)
+              }
+              onDeleteTemplate={(id) =>
+                void deleteColItem('workoutTemplates', id, setWorkoutTemplates)
+              }
+              onSaveGoal={(goal) => void createColItem('trainingGoals', goal, setTrainingGoals)}
+              onAchieveGoal={async (goalId) => {
+                setTrainingGoals((prev) =>
+                  prev.map((g) => (g.id === goalId ? { ...g, status: 'achieved' } : g)),
+                );
+                if (!user) return;
+                try {
+                  await updateDoc(doc(db, 'users', user.uid, 'trainingGoals', sanitizeId(goalId)), {
+                    status: 'achieved',
+                    updatedAt: serverTimestamp(),
+                  });
+                } catch (err) {
+                  handleFirestoreError(
+                    err,
+                    OperationType.UPDATE,
+                    `users/${user.uid}/trainingGoals/${goalId}`,
+                  );
+                }
+              }}
+              onDeleteGoal={(id) => void deleteColItem('trainingGoals', id, setTrainingGoals)}
+            />
+          )}
+
+          {activeTool === 'body' && (
+            <BodyProgressView
+              unitSystem={bodyUnitSystem}
+              onChangeUnitSystem={(sys) => {
+                setBodyUnitSystem(sys);
+                void updateRootWorkspace({ bodyUnitSystem: sys });
+              }}
+              bodyGoals={bodyGoals}
+              onUpdateBodyGoals={(goals) => {
+                setBodyGoals(goals);
+                void updateRootWorkspace({ bodyGoals: goals });
+              }}
+              weightLogs={weightLogs}
+              measurementLogs={measurementLogs}
+              clothingSizes={clothingSizes}
+              bodyWins={bodyWins}
+              photoSets={photoSets}
+              onAddWeightLog={(item) =>
+                void createColItem('weightLogs', item, setWeightLogs, false)
+              }
+              onDeleteWeightLog={(id) => void deleteColItem('weightLogs', id, setWeightLogs)}
+              onAddMeasurementLog={(item) =>
+                void createColItem('measurementLogs', item, setMeasurementLogs, false)
+              }
+              onDeleteMeasurementLog={(id) =>
+                void deleteColItem('measurementLogs', id, setMeasurementLogs)
+              }
+              onAddClothingSize={(item) =>
+                void createColItem('clothingSizes', item, setClothingSizes)
+              }
+              onDeleteClothingSize={(id) =>
+                void deleteColItem('clothingSizes', id, setClothingSizes)
+              }
+              onAddBodyWin={(item) => void createColItem('bodyWins', item, setBodyWins)}
+              onTogglePinWin={async (id, pinned) => {
+                setBodyWins((prev) => prev.map((w) => (w.id === id ? { ...w, pinned } : w)));
+                if (!user) return;
+                try {
+                  await updateDoc(doc(db, 'users', user.uid, 'bodyWins', sanitizeId(id)), {
+                    pinned,
+                    updatedAt: serverTimestamp(),
+                  });
+                } catch (err) {
+                  handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}/bodyWins/${id}`);
+                }
+              }}
+              onDeleteBodyWin={(id) => void deleteColItem('bodyWins', id, setBodyWins)}
+              onAddPhotoSet={(item) => void createColItem('photoSets', item, setPhotoSets, false)}
+              onDeletePhotoSet={(id) => void deleteColItem('photoSets', id, setPhotoSets)}
+            />
+          )}
+
+          {activeTool === 'habits' && (
+            <HabitTrackerView
+              habits={habits}
+              onCreateHabit={(habit) => void createColItem('habits', habit, setHabits)}
+              onUpdateHabitStatus={async (habitId, patch) => {
+                setHabits((prev) => prev.map((h) => (h.id === habitId ? { ...h, ...patch } : h)));
+                if (!user) return;
+                try {
+                  await updateDoc(doc(db, 'users', user.uid, 'habits', sanitizeId(habitId)), {
+                    streak: patch.streak,
+                    streakFreeze: patch.streakFreeze,
+                    frozenToday: patch.frozenToday,
+                    completedToday: patch.completedToday,
+                    history: patch.history,
+                    lastActiveDate: patch.lastActiveDate,
+                    updatedAt: serverTimestamp(),
+                  });
+                } catch (err) {
+                  handleFirestoreError(
+                    err,
+                    OperationType.UPDATE,
+                    `users/${user.uid}/habits/${habitId}`,
+                  );
+                }
+              }}
+              onUpdateHabitDetails={async (habitId, patch) => {
+                setHabits((prev) => prev.map((h) => (h.id === habitId ? { ...h, ...patch } : h)));
+                if (!user) return;
+                try {
+                  await updateDoc(doc(db, 'users', user.uid, 'habits', sanitizeId(habitId)), {
+                    name: patch.name,
+                    category: patch.category,
+                    notes: patch.notes,
+                    tags: patch.tags,
+                    reminderTime: patch.reminderTime ?? '',
+                    color: patch.color,
+                    updatedAt: serverTimestamp(),
+                  });
+                } catch (err) {
+                  handleFirestoreError(
+                    err,
+                    OperationType.UPDATE,
+                    `users/${user.uid}/habits/${habitId}`,
+                  );
+                }
+              }}
+              onDeleteHabit={(id) => void deleteColItem('habits', id, setHabits)}
+            />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

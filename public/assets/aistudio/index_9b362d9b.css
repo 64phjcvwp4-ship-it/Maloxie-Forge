@@ -1,0 +1,124 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #060010;
+  --surface: rgba(18, 15, 28, 0.72);
+  --surface-solid: #12101c;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #f4f0ff;
+  --muted: #a89bbf;
+  --accent: #a78bfa;
+  --accent-2: #c4b5fd;
+  --success: #34d399;
+  --danger: #f87171;
+  --glow: 0 0 40px rgba(167, 139, 250, 0.25);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--text);
+  background-color: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+html, body, #root {
+  min-height: 100%;
+  width: 100%;
+}
+
+body {
+  overflow-x: hidden;
+  background: var(--bg);
+}
+
+h1, h2, h3, h4 {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Premium scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(167, 139, 250, 0.35);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(167, 139, 250, 0.55);
+}
+
+/* Utility */
+.glass {
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+.section {
+  position: relative;
+  z-index: 2;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+/* SoapBubble sizing helpers */
+.soap-bubble-button.sb-btn-md {
+  min-height: 2.55em;
+  padding: 0 1.15em;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+.soap-bubble-button.sb-btn-sm {
+  min-height: 2.25em;
+  padding: 0 0.85em;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.soap-bubble-button.sb-btn-xs {
+  min-height: 2.05em;
+  padding: 0 0.72em;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.soap-bubble-button.sb-btn-block {
+  width: 100%;
+}
+.soap-bubble-icon-button.soap-bubble-button.sb-icon-sm {
+  width: 2.2em;
+  height: 2.2em;
+  min-height: 2.2em;
+  font-size: 0.8rem;
+}
+.soap-bubble-icon-button.soap-bubble-button.sb-icon-sm svg {
+  width: 1.05em;
+  height: 1.05em;
+}
+

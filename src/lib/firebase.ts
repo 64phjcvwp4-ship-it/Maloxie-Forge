@@ -1,0 +1,142 @@
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {
+  doc,
+  getDoc,
+  getDocFromServer,
+  getFirestore,
+  serverTimestamp,
+  setDoc,
+} from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
+
+const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null,
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+export async function testFirestoreConnection(): Promise<boolean> {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+    return true;
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration — client is offline.');
+      return false;
+    }
+    return true;
+  }
+}
+
+export async function signInWithGoogle() {
+  googleProvider.setCustomParameters({ prompt: 'select_account' });
+  return signInWithPopup(auth, googleProvider);
+}
+
+export async function signOutForge() {
+  return signOut(auth);
+}
+
+export async function ensureUserWorkspace(user: User): Promise<void> {
+  const userDocRef = doc(db, 'users', user.uid);
+  const privateProfileRef = doc(db, 'users', user.uid, 'private', 'profile');
+  const displayName = (user.displayName || user.email?.split('@')[0] || 'Maloxie Member').slice(0, 120);
+  const email = (user.email || '').slice(0, 254);
+
+  try {
+    const rootSnap = await getDoc(userDocRef);
+    if (!rootSnap.exists()) {
+      await setDoc(userDocRef, {
+        ownerId: user.uid,
+        displayName,
+        preferredWeightUnit: 'kg',
+        bodyUnitSystem: 'metric',
+        activeDeloadWeek: false,
+        deloadLabel: 'Standard Overload Block',
+        bodyGoals: {
+          goalTitle: 'Lean Strength & Energy',
+          targetWeightKg: 74,
+          targetBodyFatPct: 14,
+          heightCm: 176,
+          targetDate: '2027-03-01',
+          targetMeasurementsCm: { waist: 78, chest: 102, arms: 38 },
+          showBmiCalculator: true,
+        },
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    const privSnap = await getDoc(privateProfileRef);
+    if (!privSnap.exists() && email) {
+      await setDoc(privateProfileRef, {
+        ownerId: user.uid,
+        email,
+        displayName,
+        ...(user.photoURL ? { photoURL: user.photoURL.slice(0, 512) } : {}),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+  }
+}

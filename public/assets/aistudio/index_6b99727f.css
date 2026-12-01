@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-sans: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #050b18;
+    color: #f8fafc;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  input[type="date"] {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.85);
+    cursor: pointer;
+  }
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-board {
+  background: linear-gradient(
+    145deg,
+    rgba(9, 21, 52, 0.82) 0%,
+    rgba(7, 16, 40, 0.78) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(148, 197, 255, 0.16);
+  box-shadow: 0 12px 36px -12px rgba(2, 6, 23, 0.55);
+}
+
+.glass-board-hero {
+  background: linear-gradient(
+    135deg,
+    rgba(13, 33, 82, 0.90) 0%,
+    rgba(22, 48, 114, 0.84) 55%,
+    rgba(49, 46, 129, 0.82) 100%
+  );
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  box-shadow: 0 16px 42px -12px rgba(2, 6, 23, 0.65);
+}
+
+.glass-subcard {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+html[data-reduced-effects="true"] .glass-board,
+html[data-reduced-effects="true"] .glass-board-hero {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-reduced-effects="true"] .glass-board {
+  background: linear-gradient(
+    145deg,
+    rgba(10, 22, 54, 0.95) 0%,
+    rgba(7, 16, 40, 0.94) 100%
+  );
+}
+
+html[data-reduced-effects="true"] .glass-board-hero {
+  background: linear-gradient(
+    135deg,
+    rgba(14, 34, 84, 0.96) 0%,
+    rgba(24, 51, 118, 0.95) 55%,
+    rgba(49, 46, 129, 0.94) 100%
+  );
+}
+
+html[data-reduced-effects="true"] *,
+html[data-reduced-effects="true"] *::before,
+html[data-reduced-effects="true"] *::after {
+  scroll-behavior: auto !important;
+}
+
+/* Maloxie Soap Bubble button sizing & alignment overrides (higher specificity than soap-bubble.css) */
+.soap-bubble-surface.soap-bubble-button.maloxie-btn-xs {
+  min-height: 1.85rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  line-height: 1.1;
+}
+
+.soap-bubble-surface.soap-bubble-button.maloxie-btn-sm {
+  min-height: 2.125rem;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.75rem;
+  line-height: 1.15;
+}
+
+.soap-bubble-surface.soap-bubble-button.maloxie-btn-md {
+  min-height: 2.45rem;
+  padding: 0.5rem 1.05rem;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.soap-bubble-surface.soap-bubble-button.maloxie-btn-nav {
+  min-height: 2.65rem;
+  padding: 0.55rem 0.9rem;
+  width: 100%;
+  justify-content: flex-start;
+  font-size: 0.875rem;
+}
+
+.soap-bubble-surface.soap-bubble-button.maloxie-btn-brand {
+  min-height: 3.5rem;
+  padding: 0.5rem 1.1rem;
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.soap-bubble-surface.soap-bubble-button.maloxie-btn-start .soap-bubble-button-content {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.soap-bubble-surface.soap-bubble-button.maloxie-btn-full {
+  width: 100%;
+}
+
+.soap-bubble-surface.soap-bubble-button.maloxie-btn-full .soap-bubble-button-content {
+  width: 100%;
+  justify-content: center;
+}
+
+.soap-bubble-surface.soap-bubble-icon-button.maloxie-icon-sm {
+  width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0;
+}
+
+.soap-bubble-surface.soap-bubble-icon-button.maloxie-icon-sm svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.soap-bubble-surface.soap-bubble-icon-button.maloxie-icon-md {
+  width: 2.35rem;
+  height: 2.35rem;
+  min-height: 2.35rem;
+  padding: 0;
+}
+
+.soap-bubble-surface.soap-bubble-icon-button.maloxie-icon-md svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+

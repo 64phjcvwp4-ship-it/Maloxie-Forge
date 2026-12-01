@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile PII stored strictly under the authenticated owner's private path.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the owner path."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Verified account email address."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name from Google profile."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional Google avatar URL."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "PlannerDocument": {
+      "title": "PlannerDocument",
+      "description": "Complete Maloxie study planner workspace state for a signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the planner owner."
+        },
+        "subjects": {
+          "type": "array",
+          "description": "List of courses and syllabus topics (max 100)."
+        },
+        "tasks": {
+          "type": "array",
+          "description": "Planner backlog and scheduled tasks (max 500)."
+        },
+        "timeBlocks": {
+          "type": "array",
+          "description": "Time-blocked study blocks across dates (max 500)."
+        },
+        "sessions": {
+          "type": "array",
+          "description": "Logged Pomodoro and Deep Work study sessions (max 1000)."
+        },
+        "assignments": {
+          "type": "array",
+          "description": "Tracked assignments and statuses (max 500)."
+        },
+        "exams": {
+          "type": "array",
+          "description": "Upcoming exams and preparation progress (max 200)."
+        },
+        "grades": {
+          "type": "array",
+          "description": "Weighted grade ledger entries (max 500)."
+        },
+        "resources": {
+          "type": "array",
+          "description": "Reading list and reference materials (max 500)."
+        },
+        "dailyEntries": {
+          "type": "object",
+          "description": "Map of YYYY-MM-DD to daily Top 3 priorities and energy ratings (max 1000 keys)."
+        },
+        "distractions": {
+          "type": "array",
+          "description": "Distraction log entries (max 500)."
+        },
+        "breaks": {
+          "type": "array",
+          "description": "Restorative break plans (max 500)."
+        },
+        "weeklyReviews": {
+          "type": "object",
+          "description": "Map of Monday YYYY-MM-DD to weekly reflections (max 200 keys)."
+        },
+        "monthlyNotes": {
+          "type": "object",
+          "description": "Map of YYYY-MM to monthly reflection notes (max 120 keys)."
+        },
+        "goals": {
+          "type": "array",
+          "description": "Semester and weekly study goals (max 200)."
+        },
+        "wins": {
+          "type": "array",
+          "description": "Daily and academic wins (max 500)."
+        },
+        "quotes": {
+          "type": "array",
+          "description": "Study focus quotes (max 200)."
+        },
+        "dailyStudyGoalHours": {
+          "type": "number",
+          "description": "Daily study goal target in hours (0.5 to 16)."
+        },
+        "pomodoroSettings": {
+          "type": "object",
+          "description": "Focus, short break, and long break minute durations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the planner document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest planner sync."
+        }
+      },
+      "required": [
+        "ownerId",
+        "subjects",
+        "tasks",
+        "timeBlocks",
+        "sessions",
+        "assignments",
+        "exams",
+        "grades",
+        "resources",
+        "dailyEntries",
+        "distractions",
+        "breaks",
+        "weeklyReviews",
+        "monthlyNotes",
+        "goals",
+        "wins",
+        "quotes",
+        "dailyStudyGoalHours",
+        "pomodoroSettings",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user account profile PII document (profile) isolated to owner read/write."
+    },
+    "/users/{userId}/planner/{docId}": {
+      "schema": {
+        "$ref": "#/entities/PlannerDocument"
+      },
+      "description": "Owner-scoped Maloxie planner state document (state) synced across sessions and devices."
+    }
+  }
+}

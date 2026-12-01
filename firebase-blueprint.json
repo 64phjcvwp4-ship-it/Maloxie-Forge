@@ -1,0 +1,441 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Root non-PII user workspace preferences across Study, Meals, Workout, Body Progress, and Habits.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name shown in greeting."
+        },
+        "preferredWeightUnit": {
+          "type": "string",
+          "enum": ["kg", "lbs"],
+          "description": "Preferred weight unit in Workout Log."
+        },
+        "bodyUnitSystem": {
+          "type": "string",
+          "enum": ["metric", "imperial"],
+          "description": "Preferred unit system in Body Progress."
+        },
+        "activeDeloadWeek": {
+          "type": "boolean",
+          "description": "Whether Workout Log deload week mode is active."
+        },
+        "deloadLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional deload week label."
+        },
+        "bodyGoals": {
+          "type": "object",
+          "description": "Body progress goal settings (goalTitle, targets, heightCm, showBmiCalculator)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "displayName", "preferredWeightUnit", "bodyUnitSystem", "activeDeloadWeek", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Strictly isolated private PII profile document (email, photoURL).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "PlannerDocument": {
+      "title": "PlannerDocument",
+      "description": "Maloxie Study Planner state document for a signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjects": { "type": "array", "description": "Courses and syllabus topics (max 100)." },
+        "tasks": { "type": "array", "description": "Study tasks (max 500)." },
+        "timeBlocks": { "type": "array", "description": "Daily time blocks (max 500)." },
+        "sessions": { "type": "array", "description": "Focus/Pomodoro sessions (max 1000)." },
+        "assignments": { "type": "array", "description": "Assignments (max 500)." },
+        "exams": { "type": "array", "description": "Exams (max 200)." },
+        "grades": { "type": "array", "description": "Grade entries (max 500)." },
+        "resources": { "type": "array", "description": "Study resources (max 500)." },
+        "dailyEntries": { "type": "object", "description": "Daily Top 3 priorities and energy map." },
+        "weeklyReviews": { "type": "object", "description": "Weekly reflection map." },
+        "goals": { "type": "array", "description": "Study goals (max 200)." },
+        "wins": { "type": "array", "description": "Academic wins (max 500)." },
+        "dailyStudyGoalHours": { "type": "number" },
+        "pomodoroSettings": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "subjects",
+        "tasks",
+        "timeBlocks",
+        "sessions",
+        "assignments",
+        "exams",
+        "grades",
+        "resources",
+        "dailyEntries",
+        "weeklyReviews",
+        "goals",
+        "wins",
+        "dailyStudyGoalHours",
+        "pomodoroSettings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MealPlannerDocument": {
+      "title": "MealPlannerDocument",
+      "description": "Maloxie Meal Planner state document for a signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planningHorizonWeeks": { "type": "number" },
+        "daysMap": { "type": "object" },
+        "customRecipes": { "type": "array" },
+        "favoriteIds": { "type": "array" },
+        "targets": { "type": "object" },
+        "householdMultiplier": { "type": "number" },
+        "checkedKeys": { "type": "array" },
+        "alreadyHaveKeys": { "type": "array" },
+        "manualItems": { "type": "array" },
+        "completedPrepTaskIds": { "type": "array" },
+        "currencyCode": { "type": "string", "maxLength": 8 },
+        "regionalPriceFactor": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "planningHorizonWeeks",
+        "daysMap",
+        "customRecipes",
+        "favoriteIds",
+        "targets",
+        "householdMultiplier",
+        "checkedKeys",
+        "alreadyHaveKeys",
+        "manualItems",
+        "completedPrepTaskIds",
+        "currencyCode",
+        "regionalPriceFactor",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutLog": {
+      "title": "WorkoutLog",
+      "description": "Strength training workout session log.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "templateName": { "type": "string", "maxLength": 100 },
+        "isDeload": { "type": "boolean" },
+        "energyLevel": { "type": "number" },
+        "sleepHours": { "type": "number" },
+        "injuryNotes": { "type": "string", "maxLength": 600 },
+        "warmupItems": { "type": "array" },
+        "exercises": { "type": "array" },
+        "totalVolumeKg": { "type": "number" },
+        "totalSets": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "title", "isDeload", "energyLevel", "sleepHours", "warmupItems", "exercises", "totalVolumeKg", "totalSets", "createdAt", "updatedAt"]
+    },
+    "WorkoutTemplate": {
+      "title": "WorkoutTemplate",
+      "description": "Reusable workout split template.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "splitType": { "type": "string", "enum": ["Push", "Pull", "Legs", "Full Body", "Upper", "Lower", "Custom"] },
+        "description": { "type": "string", "maxLength": 300 },
+        "source": { "type": "string", "enum": ["preset", "custom", "ai"] },
+        "exercises": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "splitType", "source", "exercises", "createdAt", "updatedAt"]
+    },
+    "PersonalRecord": {
+      "title": "PersonalRecord",
+      "description": "Auto-updated personal record snapshot per exercise.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "exerciseName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "muscleGroup": { "type": "string", "enum": ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Full Body"] },
+        "bestWeightKg": { "type": "number" },
+        "bestWeightReps": { "type": "number" },
+        "bestEstimated1RMKg": { "type": "number" },
+        "bestSetVolumeKg": { "type": "number" },
+        "achievedAt": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "workoutId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "exerciseName", "muscleGroup", "bestWeightKg", "bestWeightReps", "bestEstimated1RMKg", "bestSetVolumeKg", "achievedAt", "workoutId", "updatedAt"]
+    },
+    "TrainingGoal": {
+      "title": "TrainingGoal",
+      "description": "Strength or bodyweight milestone goal.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "exerciseName": { "type": "string", "maxLength": 100 },
+        "metricType": { "type": "string", "enum": ["weight", "e1rm", "volume", "bodyweight"] },
+        "targetValue": { "type": "number" },
+        "startValue": { "type": "number" },
+        "targetDate": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["active", "achieved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "exerciseName", "metricType", "targetValue", "startValue", "targetDate", "status", "createdAt", "updatedAt"]
+    },
+    "WeightLog": {
+      "title": "WeightLog",
+      "description": "Body weight and body fat check-in.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "weightKg": { "type": "number" },
+        "bodyFatPct": { "type": "number" },
+        "energy": { "type": "number" },
+        "clothesFit": { "type": "string", "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "weightKg", "createdAt", "updatedAt"]
+    },
+    "MeasurementLog": {
+      "title": "MeasurementLog",
+      "description": "Body tape measurement check-in in centimeters.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "valuesCm": { "type": "object" },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "valuesCm", "createdAt", "updatedAt"]
+    },
+    "ClothingSize": {
+      "title": "ClothingSize",
+      "description": "Clothing size and fit log entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "category": { "type": "string", "enum": ["tops", "bottoms", "outerwear", "activewear"] },
+        "sizeLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fit": { "type": "string", "enum": ["tight", "snug", "just_right", "loose"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "category", "sizeLabel", "fit", "createdAt", "updatedAt"]
+    },
+    "BodyWin": {
+      "title": "BodyWin",
+      "description": "Non-scale victory, milestone, or motivation note.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "category": { "type": "string", "enum": ["win", "motivation", "milestone"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "category", "title", "content", "createdAt", "updatedAt"]
+    },
+    "PhotoSetDoc": {
+      "title": "PhotoSetDoc",
+      "description": "Progress photo set with compressed front, side, and back data URLs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "label": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "photos": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "photos", "createdAt", "updatedAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "Tracked daily habit belonging to an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["Mindfulness", "Focus", "Fitness", "Reflection", "Other"] },
+        "streak": { "type": "number" },
+        "streakFreeze": { "type": "number" },
+        "frozenToday": { "type": "boolean" },
+        "completedToday": { "type": "boolean" },
+        "history": { "type": "array" },
+        "notes": { "type": "array" },
+        "tags": { "type": "array" },
+        "lastActiveDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "reminderTime": { "type": "string", "maxLength": 5, "pattern": "^$|^([01]\\d|2[0-3]):[0-5]\\d$" },
+        "color": { "type": "string", "minLength": 7, "maxLength": 7, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "streak",
+        "streakFreeze",
+        "frozenToday",
+        "completedToday",
+        "history",
+        "notes",
+        "tags",
+        "lastActiveDate",
+        "color",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Root non-PII user workspace preferences across all Maloxie Forge tools."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Strictly isolated PII profile document (docId: profile)."
+    },
+    "/users/{userId}/planner/{docId}": {
+      "schema": { "$ref": "#/entities/PlannerDocument" },
+      "description": "Study Planner workspace state document (docId: state)."
+    },
+    "/users/{userId}/mealPlanner/{docId}": {
+      "schema": { "$ref": "#/entities/MealPlannerDocument" },
+      "description": "Meal Planner workspace state document (docId: state)."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutLog" },
+      "description": "Workout session logs."
+    },
+    "/users/{userId}/workoutTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/WorkoutTemplate" },
+      "description": "Workout split templates."
+    },
+    "/users/{userId}/personalRecords/{prId}": {
+      "schema": { "$ref": "#/entities/PersonalRecord" },
+      "description": "Personal records per exercise."
+    },
+    "/users/{userId}/trainingGoals/{goalId}": {
+      "schema": { "$ref": "#/entities/TrainingGoal" },
+      "description": "Strength and bodyweight milestone goals."
+    },
+    "/users/{userId}/weightLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WeightLog" },
+      "description": "Body weight and body fat check-in logs."
+    },
+    "/users/{userId}/measurementLogs/{logId}": {
+      "schema": { "$ref": "#/entities/MeasurementLog" },
+      "description": "Body tape measurement check-ins."
+    },
+    "/users/{userId}/clothingSizes/{sizeId}": {
+      "schema": { "$ref": "#/entities/ClothingSize" },
+      "description": "Clothing size and fit log entries."
+    },
+    "/users/{userId}/bodyWins/{winId}": {
+      "schema": { "$ref": "#/entities/BodyWin" },
+      "description": "Non-scale victories and milestone notes."
+    },
+    "/users/{userId}/photoSets/{photoSetId}": {
+      "schema": { "$ref": "#/entities/PhotoSetDoc" },
+      "description": "Progress photo sets."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "Tracked daily habits."
+    }
+  }
+}

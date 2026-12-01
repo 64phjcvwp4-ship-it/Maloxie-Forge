@@ -1,0 +1,390 @@
+{
+  "entities": {
+    "GoalSettings": {
+      "title": "GoalSettings",
+      "description": "User body progress goal preferences and target measurements",
+      "type": "object",
+      "properties": {
+        "goalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display title of the active body progress goal"
+        },
+        "targetWeightKg": {
+          "type": "number",
+          "description": "Optional target weight in kilograms"
+        },
+        "targetBodyFatPct": {
+          "type": "number",
+          "description": "Optional target body fat percentage"
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "Optional height in centimeters for BMI calculation"
+        },
+        "targetDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Optional target date in YYYY-MM-DD format"
+        },
+        "targetMeasurementsCm": {
+          "type": "object",
+          "$ref": "MeasurementValues",
+          "description": "Target body measurements in centimeters"
+        },
+        "showBmiCalculator": {
+          "type": "boolean",
+          "description": "Whether to display the BMI reference card"
+        }
+      },
+      "required": ["goalTitle", "targetMeasurementsCm", "showBmiCalculator"]
+    },
+    "MeasurementValues": {
+      "title": "MeasurementValues",
+      "description": "Body circumference values in centimeters keyed by site",
+      "type": "object",
+      "properties": {
+        "chest": { "type": "number" },
+        "waist": { "type": "number" },
+        "hips": { "type": "number" },
+        "arms": { "type": "number" },
+        "thighs": { "type": "number" },
+        "shoulders": { "type": "number" },
+        "neck": { "type": "number" },
+        "calves": { "type": "number" }
+      }
+    },
+    "PhotoUrls": {
+      "title": "PhotoUrls",
+      "description": "Compressed image data URLs for front, side, and back angles",
+      "type": "object",
+      "properties": {
+        "front": {
+          "type": "string",
+          "maxLength": 360000,
+          "description": "Front angle progress image data URL"
+        },
+        "side": {
+          "type": "string",
+          "maxLength": 360000,
+          "description": "Side angle progress image data URL"
+        },
+        "back": {
+          "type": "string",
+          "maxLength": 360000,
+          "description": "Back angle progress image data URL"
+        }
+      }
+    },
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Top-level non-PII tracker preferences and goals owned by a user",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "unitSystem": {
+          "type": "string",
+          "enum": ["metric", "imperial"]
+        },
+        "isSampleData": {
+          "type": "boolean"
+        },
+        "goals": {
+          "type": "object",
+          "$ref": "GoalSettings"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "unitSystem", "isSampleData", "goals", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Strictly isolated PII profile document for the authenticated user",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "WeightLog": {
+      "title": "WeightLog",
+      "description": "Recorded weight and optional body fat/energy check-in",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "weightKg": {
+          "type": "number"
+        },
+        "bodyFatPct": {
+          "type": "number"
+        },
+        "energy": {
+          "type": "number"
+        },
+        "clothesFit": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "cadence": {
+          "type": "string",
+          "enum": ["daily", "weekly"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "date", "weightKg", "createdAt", "updatedAt"]
+    },
+    "MeasurementLog": {
+      "title": "MeasurementLog",
+      "description": "Body tape measurement check-in in centimeters",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "valuesCm": {
+          "type": "object",
+          "$ref": "MeasurementValues"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "date", "valuesCm", "createdAt", "updatedAt"]
+    },
+    "ClothingSize": {
+      "title": "ClothingSize",
+      "description": "Clothing size and fit log entry",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["tops", "bottoms", "outerwear", "activewear"]
+        },
+        "sizeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "fit": {
+          "type": "string",
+          "enum": ["tight", "snug", "just_right", "loose"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "date", "category", "sizeLabel", "fit", "createdAt", "updatedAt"]
+    },
+    "WinNoteDoc": {
+      "title": "WinNoteDoc",
+      "description": "Non-scale victory, milestone, or motivation note",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["win", "motivation", "milestone"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "date", "category", "title", "content", "createdAt", "updatedAt"]
+    },
+    "PhotoSetDoc": {
+      "title": "PhotoSetDoc",
+      "description": "Progress photo set with front, side, and back image data URLs",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "photos": {
+          "type": "object",
+          "$ref": "PhotoUrls"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "date", "photos", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "User workspace preferences and goal settings"
+    },
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "User private PII profile (email, displayName, photoURL)"
+    },
+    "/users/{userId}/weightLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WeightLog" },
+      "description": "User weight and body fat log entries"
+    },
+    "/users/{userId}/measurementLogs/{logId}": {
+      "schema": { "$ref": "#/entities/MeasurementLog" },
+      "description": "User body measurement entries"
+    },
+    "/users/{userId}/clothingSizes/{sizeId}": {
+      "schema": { "$ref": "#/entities/ClothingSize" },
+      "description": "User clothing size and fit entries"
+    },
+    "/users/{userId}/wins/{winId}": {
+      "schema": { "$ref": "#/entities/WinNoteDoc" },
+      "description": "User wins, milestones, and motivation notes"
+    },
+    "/users/{userId}/photoSets/{photoSetId}": {
+      "schema": { "$ref": "#/entities/PhotoSetDoc" },
+      "description": "User progress photo sets"
+    }
+  }
+}

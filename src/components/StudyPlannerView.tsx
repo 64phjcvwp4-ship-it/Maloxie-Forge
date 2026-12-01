@@ -1,0 +1,1190 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Award,
+  BookOpen,
+  Calendar,
+  Check,
+  Clock,
+  GraduationCap,
+  Pause,
+  Play,
+  Plus,
+  Printer,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import type { StudyPlannerState, StudyTask } from '../types/forge';
+import { formatShortDate, getMondayIso, getTodayIso } from '../data/seedData';
+
+interface StudyPlannerViewProps {
+  state: StudyPlannerState;
+  onChange: (next: StudyPlannerState) => void;
+}
+
+type StudyTab = 'today' | 'pomodoro' | 'courses' | 'exams' | 'review';
+
+export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
+  const today = getTodayIso();
+  const monday = getMondayIso(today);
+
+  const [tab, setTab] = useState<StudyTab>('today');
+  const [selectedDate, setSelectedDate] = useState(today);
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskSubject, setNewTaskSubject] = useState(state.subjects[0]?.id || '');
+  const [newTaskPriority, setNewTaskPriority] = useState<StudyTask['priority']>('high');
+
+  const [blockTitle, setBlockTitle] = useState('');
+  const [blockStart, setBlockStart] = useState('14:00');
+  const [blockEnd, setBlockEnd] = useState('15:30');
+  const [blockSubject, setBlockSubject] = useState(state.subjects[0]?.id || '');
+
+  // Pomodoro Timer
+  const [timerMode, setTimerMode] = useState<'focus' | 'short' | 'long'>('focus');
+  const [secondsLeft, setSecondsLeft] = useState(state.pomodoroSettings.focusMin * 60);
+  const [running, setRunning] = useState(false);
+  const [pomodoroSubject, setPomodoroSubject] = useState(state.subjects[0]?.id || '');
+  const [pomodoroNote, setPomodoroNote] = useState('');
+
+  // AI Study Sprint
+  const [aiTopic, setAiTopic] = useState('');
+  const [aiSubjectId, setAiSubjectId] = useState(state.subjects[0]?.id || '');
+  const [aiMinutes, setAiMinutes] = useState(90);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiPlan, setAiPlan] = useState<{
+    strategyNote?: string;
+    tasks?: { title: string; durationMinutes: number; method: string }[];
+  } | null>(null);
+
+  // New Course / Grade / Exam inputs
+  const [courseName, setCourseName] = useState('');
+  const [courseCode, setCourseCode] = useState('');
+  const [gradeLabel, setGradeLabel] = useState('');
+  const [gradeScore, setGradeScore] = useState('88');
+  const [gradeWeight, setGradeWeight] = useState('20');
+  const [gradeSubjectId, setGradeSubjectId] = useState(state.subjects[0]?.id || '');
+
+  const [examTitle, setExamTitle] = useState('');
+  const [examDate, setExamDate] = useState(today);
+  const [examSubjectId, setExamSubjectId] = useState(state.subjects[0]?.id || '');
+  const [examTopics, setExamTopics] = useState('');
+
+  const [winInput, setWinInput] = useState('');
+
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setRunning(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [running]);
+
+  const switchTimerMode = (mode: 'focus' | 'short' | 'long') => {
+    setRunning(false);
+    setTimerMode(mode);
+    const mins =
+      mode === 'focus'
+        ? state.pomodoroSettings.focusMin
+        : mode === 'short'
+        ? state.pomodoroSettings.shortBreakMin
+        : state.pomodoroSettings.longBreakMin;
+    setSecondsLeft(mins * 60);
+  };
+
+  const logCurrentSession = () => {
+    const mins =
+      timerMode === 'focus'
+        ? state.pomodoroSettings.focusMin
+        : timerMode === 'short'
+        ? state.pomodoroSettings.shortBreakMin
+        : state.pomodoroSettings.longBreakMin;
+    const nextSession = {
+      id: `ses-${Date.now()}`,
+      date: today,
+      subjectId: pomodoroSubject || state.subjects[0]?.id || 'sub-1',
+      minutes: mins,
+      mode: timerMode === 'focus' ? ('pomodoro' as const) : ('deep_work' as const),
+      note: pomodoroNote.trim() || 'Focused study block',
+    };
+    onChange({
+      ...state,
+      sessions: [nextSession, ...state.sessions],
+    });
+    setPomodoroNote('');
+    switchTimerMode(timerMode);
+  };
+
+  const todayEntry = state.dailyEntries[selectedDate] || {
+    top3: ['', '', ''],
+    energy: 7,
+    reflection: '',
+  };
+
+  const weeklyReview = state.weeklyReviews[monday] || {
+    wins: '',
+    blockers: '',
+    nextWeekFocus: '',
+  };
+
+  const todayFocusMinutes = useMemo(
+    () => state.sessions.filter((s) => s.date === selectedDate).reduce((sum, s) => sum + s.minutes, 0),
+    [state.sessions, selectedDate],
+  );
+
+  const weightedAverage = useMemo(() => {
+    const totalW = state.grades.reduce((s, g) => s + g.weightPct, 0);
+    if (totalW <= 0) return null;
+    const weighted = state.grades.reduce((s, g) => s + (g.score / g.maxScore) * 100 * g.weightPct, 0);
+    return (weighted / totalW).toFixed(1);
+  }, [state.grades]);
+
+  const subjectById = (id: string) => state.subjects.find((s) => s.id === id);
+
+  const handleAddTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTaskTitle.trim()) return;
+    const task: StudyTask = {
+      id: `st-${Date.now()}`,
+      title: newTaskTitle.trim(),
+      subjectId: newTaskSubject || state.subjects[0]?.id || '',
+      dueDate: selectedDate,
+      priority: newTaskPriority,
+      completed: false,
+      estimatedMinutes: 45,
+    };
+    onChange({ ...state, tasks: [task, ...state.tasks] });
+    setNewTaskTitle('');
+  };
+
+  const handleAddTimeBlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!blockTitle.trim()) return;
+    onChange({
+      ...state,
+      timeBlocks: [
+        ...state.timeBlocks,
+        {
+          id: `tb-${Date.now()}`,
+          date: selectedDate,
+          startTime: blockStart,
+          endTime: blockEnd,
+          title: blockTitle.trim(),
+          subjectId: blockSubject || state.subjects[0]?.id || '',
+          completed: false,
+        },
+      ].sort((a, b) => a.startTime.localeCompare(b.startTime)),
+    });
+    setBlockTitle('');
+  };
+
+  const handleGenerateStudySprint = async () => {
+    setAiLoading(true);
+    setAiError(null);
+    try {
+      const sub = subjectById(aiSubjectId);
+      const res = await fetch('/api/ai/study-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: sub ? `${sub.code} ${sub.name}` : 'General Course',
+          topic: aiTopic || 'Active recall review and problem practice',
+          availableMinutes: aiMinutes,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not generate study sprint.');
+      setAiPlan(data);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'Request failed');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+  const ss = String(secondsLeft % 60).padStart(2, '0');
+
+  const dayBlocks = state.timeBlocks.filter((b) => b.date === selectedDate);
+
+  return (
+    <div className="h-full overflow-y-auto bg-[#F5EBD0] text-[#1F1215] [color-scheme:light]">
+      <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7">
+        {/* Wine Red Editorial Header */}
+        <header className="rounded-2xl bg-gradient-to-br from-[#7F011F] via-[#6B011A] to-[#4A0011] text-[#F5EBD0] p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 shadow-sm print-surface">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#F5EBD0]/80">
+              <GraduationCap className="w-4 h-4" />
+              <span>Maloxie Study Planner</span>
+              <span aria-hidden="true">·</span>
+              <span>{formatShortDate(selectedDate)}</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Academic Workspace</h1>
+            <p className="text-sm text-[#F5EBD0]/80 max-w-xl">
+              Time-blocked schedule, Pomodoro focus sessions, weighted grade ledger, and printable sheets.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 no-print">
+            <div className="px-4 py-2 rounded-xl bg-black/20 border border-[#F5EBD0]/20 text-xs">
+              <div className="text-[#F5EBD0]/70">Today Focus</div>
+              <div className="font-mono-num font-semibold text-base text-[#F5EBD0]">
+                {(todayFocusMinutes / 60).toFixed(1)}h / {state.dailyStudyGoalHours}h
+              </div>
+            </div>
+            <div className="px-4 py-2 rounded-xl bg-black/20 border border-[#F5EBD0]/20 text-xs">
+              <div className="text-[#F5EBD0]/70">Weighted Avg</div>
+              <div className="font-mono-num font-semibold text-base text-[#F5EBD0]">
+                {weightedAverage ? `${weightedAverage}%` : '—'}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F5EBD0] text-[#560015] font-semibold text-xs hover:bg-[#FBF6E8] transition whitespace-nowrap shrink-0"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Print Sheet
+            </button>
+          </div>
+        </header>
+
+        {/* Sub-Navigation */}
+        <div className="flex flex-wrap items-center justify-between gap-3 no-print">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#E8D8B0] border border-[#1F1215]/10">
+            {(
+              [
+                ['today', 'Today & Schedule'],
+                ['pomodoro', 'Pomodoro Focus'],
+                ['courses', 'Courses & Grades'],
+                ['exams', 'Exams & Resources'],
+                ['review', 'Weekly Review'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                  tab === id
+                    ? 'bg-[#7F011F] text-[#F5EBD0] shadow-xs'
+                    : 'text-[#1F1215]/75 hover:text-[#1F1215]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1F1215]/80">
+            <Calendar className="w-3.5 h-3.5 text-[#7F011F]" />
+            <span>Date</span>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg bg-[#FBF6E8] border border-[#1F1215]/15 text-xs font-mono-num text-[#1F1215]"
+            />
+          </label>
+        </div>
+
+        {/* TODAY & SCHEDULE */}
+        {tab === 'today' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Left: Top 3 Priorities + Task Queue */}
+            <div className="lg:col-span-7 space-y-6">
+              <section className="rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4 print-surface">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-lg font-semibold text-[#1F1215]">Daily Top 3 Priorities</h2>
+                  <div className="flex items-center gap-2 text-xs text-[#1F1215]/70">
+                    <span>Energy</span>
+                    <input
+                      type="range"
+                      min={1}
+                      max={10}
+                      value={todayEntry.energy}
+                      onChange={(e) =>
+                        onChange({
+                          ...state,
+                          dailyEntries: {
+                            ...state.dailyEntries,
+                            [selectedDate]: { ...todayEntry, energy: Number(e.target.value) },
+                          },
+                        })
+                      }
+                      className="accent-[#7F011F] w-20"
+                    />
+                    <span className="font-mono-num font-semibold text-[#7F011F]">{todayEntry.energy}/10</span>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  {[0, 1, 2].map((idx) => (
+                    <div key={idx} className="flex items-center gap-3">
+                      <span className="w-6 h-6 rounded-md bg-[#7F011F]/10 text-[#7F011F] font-mono-num text-xs font-semibold flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        value={todayEntry.top3[idx] || ''}
+                        placeholder={`Priority #${idx + 1} for ${formatShortDate(selectedDate)}...`}
+                        onChange={(e) => {
+                          const nextTop = [...todayEntry.top3];
+                          nextTop[idx] = e.target.value;
+                          onChange({
+                            ...state,
+                            dailyEntries: {
+                              ...state.dailyEntries,
+                              [selectedDate]: { ...todayEntry, top3: nextTop },
+                            },
+                          });
+                        }}
+                        className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/10 text-sm text-[#1F1215] placeholder:text-[#1F1215]/40 focus:outline-none focus:border-[#7F011F]"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4 print-surface">
+                <h2 className="text-lg font-semibold text-[#1F1215]">Study Task Queue</h2>
+                <form onSubmit={handleAddTask} className="flex flex-wrap gap-2 no-print">
+                  <input
+                    type="text"
+                    value={newTaskTitle}
+                    onChange={(e) => setNewTaskTitle(e.target.value)}
+                    placeholder="Add assignment reading or problem set..."
+                    className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-sm text-[#1F1215] placeholder:text-[#1F1215]/45 focus:outline-none focus:border-[#7F011F]"
+                  />
+                  <select
+                    value={newTaskSubject}
+                    onChange={(e) => setNewTaskSubject(e.target.value)}
+                    className="px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-medium text-[#1F1215]"
+                  >
+                    {state.subjects.map((sub) => (
+                      <option key={sub.id} value={sub.id}>
+                        {sub.code}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={newTaskPriority}
+                    onChange={(e) => setNewTaskPriority(e.target.value as StudyTask['priority'])}
+                    className="px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-medium text-[#1F1215]"
+                  >
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold hover:bg-[#560015] transition whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Task
+                  </button>
+                </form>
+
+                <div className="divide-y divide-[#1F1215]/10">
+                  {state.tasks.length === 0 ? (
+                    <p className="py-6 text-sm text-[#1F1215]/60 text-center">No study tasks queued yet.</p>
+                  ) : (
+                    state.tasks.map((task) => {
+                      const sub = subjectById(task.subjectId);
+                      return (
+                        <div key={task.id} className="py-3 flex items-center justify-between gap-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange({
+                                ...state,
+                                tasks: state.tasks.map((t) =>
+                                  t.id === task.id ? { ...t, completed: !t.completed } : t,
+                                ),
+                              })
+                            }
+                            className="flex items-center gap-3 text-left min-w-0 flex-1"
+                          >
+                            <span
+                              className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
+                                task.completed
+                                  ? 'bg-[#2D5F4E] border-[#2D5F4E] text-white'
+                                  : 'border-[#1F1215]/30'
+                              }`}
+                            >
+                              {task.completed && <Check className="w-3.5 h-3.5" />}
+                            </span>
+                            <div className="min-w-0">
+                              <div
+                                className={`text-sm font-medium truncate ${
+                                  task.completed ? 'line-through text-[#1F1215]/45' : 'text-[#1F1215]'
+                                }`}
+                              >
+                                {task.title}
+                              </div>
+                              <div className="text-xs text-[#1F1215]/60 flex items-center gap-2">
+                                <span>{sub ? `${sub.code}` : 'General'}</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="capitalize">{task.priority} priority</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono-num">{formatShortDate(task.dueDate)}</span>
+                              </div>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Delete task"
+                            onClick={() =>
+                              onChange({ ...state, tasks: state.tasks.filter((t) => t.id !== task.id) })
+                            }
+                            className="p-1.5 text-[#1F1215]/45 hover:text-[#7F011F] transition no-print"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            </div>
+
+            {/* Right: Time Blocks + AI Study Sprint */}
+            <div className="lg:col-span-5 space-y-6">
+              <section className="rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4 print-surface">
+                <h2 className="text-lg font-semibold text-[#1F1215]">Time-Blocked Schedule</h2>
+                <form onSubmit={handleAddTimeBlock} className="space-y-2 no-print">
+                  <input
+                    type="text"
+                    value={blockTitle}
+                    onChange={(e) => setBlockTitle(e.target.value)}
+                    placeholder="Focus block title..."
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-sm text-[#1F1215] placeholder:text-[#1F1215]/45 focus:outline-none focus:border-[#7F011F]"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="time"
+                      value={blockStart}
+                      onChange={(e) => setBlockStart(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num text-[#1F1215]"
+                    />
+                    <span className="text-xs text-[#1F1215]/60">to</span>
+                    <input
+                      type="time"
+                      value={blockEnd}
+                      onChange={(e) => setBlockEnd(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num text-[#1F1215]"
+                    />
+                    <select
+                      value={blockSubject}
+                      onChange={(e) => setBlockSubject(e.target.value)}
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs text-[#1F1215]"
+                    >
+                      {state.subjects.map((sub) => (
+                        <option key={sub.id} value={sub.id}>
+                          {sub.code}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      className="px-3.5 py-1.5 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold hover:bg-[#560015] whitespace-nowrap shrink-0"
+                    >
+                      Schedule
+                    </button>
+                  </div>
+                </form>
+
+                <div className="space-y-2">
+                  {dayBlocks.length === 0 ? (
+                    <p className="py-5 text-sm text-[#1F1215]/60 text-center">
+                      No blocks scheduled for {formatShortDate(selectedDate)}.
+                    </p>
+                  ) : (
+                    dayBlocks.map((blk) => {
+                      const sub = subjectById(blk.subjectId);
+                      return (
+                        <div
+                          key={blk.id}
+                          className="p-3 rounded-xl bg-[#F5EBD0]/75 border border-[#1F1215]/10 flex items-center justify-between gap-3"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange({
+                                ...state,
+                                timeBlocks: state.timeBlocks.map((b) =>
+                                  b.id === blk.id ? { ...b, completed: !b.completed } : b,
+                                ),
+                              })
+                            }
+                            className="flex items-center gap-3 text-left min-w-0 flex-1"
+                          >
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: sub?.color || '#7F011F' }}
+                            />
+                            <div className="min-w-0">
+                              <div
+                                className={`text-sm font-medium truncate ${
+                                  blk.completed ? 'line-through text-[#1F1215]/45' : 'text-[#1F1215]'
+                                }`}
+                              >
+                                {blk.title}
+                              </div>
+                              <div className="text-xs font-mono-num text-[#1F1215]/65">
+                                {blk.startTime} – {blk.endTime} · {sub?.code || 'Study'}
+                              </div>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Remove block"
+                            onClick={() =>
+                              onChange({
+                                ...state,
+                                timeBlocks: state.timeBlocks.filter((b) => b.id !== blk.id),
+                              })
+                            }
+                            className="p-1 text-[#1F1215]/45 hover:text-[#7F011F] no-print"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+
+              {/* AI Study Sprint Planner */}
+              <section className="rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-3 no-print">
+                <div className="flex items-center gap-2 text-[#7F011F] font-semibold text-sm">
+                  <Sparkles className="w-4 h-4" />
+                  <span>AI Study Sprint Generator</span>
+                </div>
+                <div className="space-y-2">
+                  <select
+                    value={aiSubjectId}
+                    onChange={(e) => setAiSubjectId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs text-[#1F1215]"
+                  >
+                    {state.subjects.map((sub) => (
+                      <option key={sub.id} value={sub.id}>
+                        {sub.code} — {sub.name}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={aiTopic}
+                      onChange={(e) => setAiTopic(e.target.value)}
+                      placeholder="Topic (e.g. Enolate reactions, Eigenvalues)..."
+                      className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs text-[#1F1215]"
+                    />
+                    <input
+                      type="number"
+                      min={20}
+                      max={240}
+                      value={aiMinutes}
+                      onChange={(e) => setAiMinutes(Number(e.target.value))}
+                      className="w-20 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num text-[#1F1215]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={handleGenerateStudySprint}
+                    className="w-full py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold hover:bg-[#560015] disabled:opacity-50 transition"
+                  >
+                    {aiLoading ? 'Structuring sprint...' : 'Generate Active Recall Plan'}
+                  </button>
+                </div>
+
+                {aiError && <p className="text-xs text-[#7F011F] font-medium">{aiError}</p>}
+
+                {aiPlan && (
+                  <div className="pt-2 border-t border-[#1F1215]/10 space-y-2">
+                    {aiPlan.strategyNote && (
+                      <p className="text-xs text-[#1F1215]/80 leading-relaxed">{aiPlan.strategyNote}</p>
+                    )}
+                    <div className="space-y-1.5">
+                      {aiPlan.tasks?.map((t, i) => (
+                        <div
+                          key={i}
+                          className="p-2.5 rounded-lg bg-[#F5EBD0] border border-[#1F1215]/10 flex items-center justify-between gap-2 text-xs"
+                        >
+                          <div>
+                            <div className="font-semibold text-[#1F1215]">{t.title}</div>
+                            <div className="text-[#1F1215]/65">
+                              {t.method} · <span className="font-mono-num">{t.durationMinutes} min</span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange({
+                                ...state,
+                                tasks: [
+                                  {
+                                    id: `st-${Date.now()}-${i}`,
+                                    title: t.title,
+                                    subjectId: aiSubjectId,
+                                    dueDate: selectedDate,
+                                    priority: 'high',
+                                    completed: false,
+                                    estimatedMinutes: t.durationMinutes,
+                                  },
+                                  ...state.tasks,
+                                ],
+                              })
+                            }
+                            className="px-2.5 py-1 rounded bg-[#2D5F4E] text-white font-medium shrink-0"
+                          >
+                            + Queue
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
+        )}
+
+        {/* POMODORO FOCUS */}
+        {tab === 'pomodoro' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <section className="lg:col-span-6 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-6 sm:p-8 flex flex-col items-center text-center space-y-6">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#E8D8B0]">
+                {(
+                  [
+                    ['focus', `Focus (${state.pomodoroSettings.focusMin}m)`],
+                    ['short', `Short Break (${state.pomodoroSettings.shortBreakMin}m)`],
+                    ['long', `Long Break (${state.pomodoroSettings.longBreakMin}m)`],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => switchTimerMode(mode)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
+                      timerMode === mode ? 'bg-[#7F011F] text-[#F5EBD0]' : 'text-[#1F1215]/75'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="font-mono-num text-6xl sm:text-7xl font-bold tracking-tight text-[#7F011F]">
+                {mm}:{ss}
+              </div>
+
+              <div className="w-full max-w-sm space-y-3">
+                <select
+                  value={pomodoroSubject}
+                  onChange={(e) => setPomodoroSubject(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/80 border border-[#1F1215]/15 text-sm text-[#1F1215]"
+                >
+                  {state.subjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.code} — {s.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={pomodoroNote}
+                  onChange={(e) => setPomodoroNote(e.target.value)}
+                  placeholder="Session goal or topic note..."
+                  className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/80 border border-[#1F1215]/15 text-sm text-[#1F1215]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setRunning((r) => !r)}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#7F011F] text-[#F5EBD0] font-semibold text-sm hover:bg-[#560015] transition"
+                >
+                  {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  {running ? 'Pause' : 'Start Focus'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchTimerMode(timerMode)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#E8D8B0] text-[#1F1215] font-semibold text-sm hover:bg-[#DFC997] transition"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={logCurrentSession}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2D5F4E] text-white font-semibold text-sm hover:brightness-110 transition"
+                >
+                  <Clock className="w-4 h-4" />
+                  Log Session
+                </button>
+              </div>
+            </section>
+
+            <section className="lg:col-span-6 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-6 space-y-4">
+              <h2 className="text-lg font-semibold text-[#1F1215]">Recent Focus Log</h2>
+              <div className="divide-y divide-[#1F1215]/10 max-h-[380px] overflow-y-auto">
+                {state.sessions.map((ses) => {
+                  const sub = subjectById(ses.subjectId);
+                  return (
+                    <div key={ses.id} className="py-3 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-[#1F1215] truncate">{ses.note}</div>
+                        <div className="text-xs text-[#1F1215]/60">
+                          {sub?.code || 'General'} · {formatShortDate(ses.date)} ·{' '}
+                          {ses.mode === 'deep_work' ? 'Deep Work' : 'Pomodoro'}
+                        </div>
+                      </div>
+                      <div className="font-mono-num text-sm font-semibold text-[#7F011F] shrink-0">
+                        {ses.minutes} min
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* COURSES & GRADES */}
+        {tab === 'courses' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <section className="lg:col-span-5 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+              <h2 className="text-lg font-semibold text-[#1F1215]">Enrolled Courses</h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!courseName.trim()) return;
+                  onChange({
+                    ...state,
+                    subjects: [
+                      ...state.subjects,
+                      {
+                        id: `sub-${Date.now()}`,
+                        name: courseName.trim(),
+                        code: courseCode.trim() || 'COURSE',
+                        color: '#7F011F',
+                        credits: 3,
+                        targetHoursWeek: 5,
+                      },
+                    ],
+                  });
+                  setCourseName('');
+                  setCourseCode('');
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={courseCode}
+                  onChange={(e) => setCourseCode(e.target.value)}
+                  placeholder="Code"
+                  className="w-24 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                />
+                <input
+                  type="text"
+                  value={courseName}
+                  onChange={(e) => setCourseName(e.target.value)}
+                  placeholder="Course title..."
+                  className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                />
+                <button
+                  type="submit"
+                  className="px-3.5 py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold whitespace-nowrap shrink-0"
+                >
+                  Add
+                </button>
+              </form>
+              <div className="space-y-2.5">
+                {state.subjects.map((sub) => (
+                  <div
+                    key={sub.id}
+                    className="p-3.5 rounded-xl bg-[#F5EBD0]/70 border border-[#1F1215]/10 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-3 h-8 rounded-full shrink-0" style={{ backgroundColor: sub.color }} />
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-[#1F1215] truncate">{sub.name}</div>
+                        <div className="text-xs text-[#1F1215]/60 font-mono-num">
+                          {sub.code} · {sub.credits} credits · {sub.targetHoursWeek}h/wk target
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="lg:col-span-7 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold text-[#1F1215]">Weighted Grade Ledger</h2>
+                <span className="text-sm font-mono-num font-semibold text-[#7F011F]">
+                  Avg: {weightedAverage ? `${weightedAverage}%` : '—'}
+                </span>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!gradeLabel.trim()) return;
+                  onChange({
+                    ...state,
+                    grades: [
+                      ...state.grades,
+                      {
+                        id: `gr-${Date.now()}`,
+                        subjectId: gradeSubjectId || state.subjects[0]?.id || '',
+                        label: gradeLabel.trim(),
+                        score: Number(gradeScore) || 0,
+                        maxScore: 100,
+                        weightPct: Number(gradeWeight) || 10,
+                      },
+                    ],
+                  });
+                  setGradeLabel('');
+                }}
+                className="flex flex-wrap gap-2"
+              >
+                <select
+                  value={gradeSubjectId}
+                  onChange={(e) => setGradeSubjectId(e.target.value)}
+                  className="px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                >
+                  {state.subjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.code}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={gradeLabel}
+                  onChange={(e) => setGradeLabel(e.target.value)}
+                  placeholder="Assessment (e.g. Lab 4)..."
+                  className="flex-1 min-w-[140px] px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                />
+                <input
+                  type="number"
+                  value={gradeScore}
+                  onChange={(e) => setGradeScore(e.target.value)}
+                  placeholder="Score %"
+                  className="w-20 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num"
+                />
+                <input
+                  type="number"
+                  value={gradeWeight}
+                  onChange={(e) => setGradeWeight(e.target.value)}
+                  placeholder="Wt %"
+                  className="w-20 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold whitespace-nowrap shrink-0"
+                >
+                  Add Grade
+                </button>
+              </form>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-[#1F1215]/15 text-left text-xs text-[#1F1215]/60">
+                      <th className="py-2 pr-3">Course</th>
+                      <th className="py-2 pr-3">Assessment</th>
+                      <th className="py-2 pr-3 text-right">Weight</th>
+                      <th className="py-2 text-right">Score</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1F1215]/10">
+                    {state.grades.map((g) => (
+                      <tr key={g.id}>
+                        <td className="py-2.5 pr-3 font-medium text-[#7F011F]">
+                          {subjectById(g.subjectId)?.code || 'Course'}
+                        </td>
+                        <td className="py-2.5 pr-3">{g.label}</td>
+                        <td className="py-2.5 pr-3 text-right font-mono-num text-[#1F1215]/70">{g.weightPct}%</td>
+                        <td className="py-2.5 text-right font-mono-num font-semibold">
+                          {((g.score / g.maxScore) * 100).toFixed(1)}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* EXAMS & RESOURCES */}
+        {tab === 'exams' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <section className="lg:col-span-7 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+              <h2 className="text-lg font-semibold text-[#1F1215]">Upcoming Exams & Readiness</h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!examTitle.trim()) return;
+                  onChange({
+                    ...state,
+                    exams: [
+                      ...state.exams,
+                      {
+                        id: `ex-${Date.now()}`,
+                        title: examTitle.trim(),
+                        subjectId: examSubjectId || state.subjects[0]?.id || '',
+                        date: examDate,
+                        readinessPct: 40,
+                        topics: examTopics.trim() || 'Core syllabus units',
+                      },
+                    ],
+                  });
+                  setExamTitle('');
+                  setExamTopics('');
+                }}
+                className="flex flex-wrap gap-2"
+              >
+                <select
+                  value={examSubjectId}
+                  onChange={(e) => setExamSubjectId(e.target.value)}
+                  className="px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                >
+                  {state.subjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.code}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={examTitle}
+                  onChange={(e) => setExamTitle(e.target.value)}
+                  placeholder="Exam title..."
+                  className="flex-1 min-w-[140px] px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                />
+                <input
+                  type="date"
+                  value={examDate}
+                  onChange={(e) => setExamDate(e.target.value)}
+                  className="px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num"
+                />
+                <input
+                  type="text"
+                  value={examTopics}
+                  onChange={(e) => setExamTopics(e.target.value)}
+                  placeholder="Key topics..."
+                  className="w-full sm:w-44 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold whitespace-nowrap shrink-0"
+                >
+                  Add Exam
+                </button>
+              </form>
+
+              <div className="space-y-3">
+                {state.exams.map((ex) => {
+                  const sub = subjectById(ex.subjectId);
+                  return (
+                    <div key={ex.id} className="p-4 rounded-xl bg-[#F5EBD0]/75 border border-[#1F1215]/10 space-y-2.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="font-semibold text-sm text-[#1F1215]">{ex.title}</div>
+                          <div className="text-xs text-[#1F1215]/65">
+                            {sub?.code} · {formatShortDate(ex.date)} · {ex.topics}
+                          </div>
+                        </div>
+                        <span className="font-mono-num text-sm font-semibold text-[#7F011F]">
+                          {ex.readinessPct}% ready
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={ex.readinessPct}
+                        onChange={(e) =>
+                          onChange({
+                            ...state,
+                            exams: state.exams.map((item) =>
+                              item.id === ex.id ? { ...item, readinessPct: Number(e.target.value) } : item,
+                            ),
+                          })
+                        }
+                        className="w-full accent-[#7F011F]"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="lg:col-span-5 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-[#7F011F]" />
+                <h2 className="text-lg font-semibold text-[#1F1215]">Reading & Resource List</h2>
+              </div>
+              <div className="divide-y divide-[#1F1215]/10">
+                {state.resources.map((res) => (
+                  <button
+                    key={res.id}
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...state,
+                        resources: state.resources.map((r) => (r.id === res.id ? { ...r, done: !r.done } : r)),
+                      })
+                    }
+                    className="w-full py-3 flex items-center gap-3 text-left"
+                  >
+                    <span
+                      className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 ${
+                        res.done ? 'bg-[#2D5F4E] border-[#2D5F4E] text-white' : 'border-[#1F1215]/30'
+                      }`}
+                    >
+                      {res.done && <Check className="w-3.5 h-3.5" />}
+                    </span>
+                    <div className="min-w-0">
+                      <div className={`text-sm font-medium ${res.done ? 'line-through text-[#1F1215]/45' : ''}`}>
+                        {res.title}
+                      </div>
+                      <div className="text-xs text-[#1F1215]/60">
+                        {subjectById(res.subjectId)?.code} · {res.kind}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* WEEKLY REVIEW & WINS */}
+        {tab === 'review' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <section className="lg:col-span-7 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+              <h2 className="text-lg font-semibold text-[#1F1215]">
+                Weekly Reflection ({formatShortDate(monday)})
+              </h2>
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1F1215]/70 mb-1">
+                    Key Academic Wins
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={weeklyReview.wins}
+                    onChange={(e) =>
+                      onChange({
+                        ...state,
+                        weeklyReviews: {
+                          ...state.weeklyReviews,
+                          [monday]: { ...weeklyReview, wins: e.target.value },
+                        },
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-sm text-[#1F1215]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#1F1215]/70 mb-1">
+                    Friction & Blockers
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={weeklyReview.blockers}
+                    onChange={(e) =>
+                      onChange({
+                        ...state,
+                        weeklyReviews: {
+                          ...state.weeklyReviews,
+                          [monday]: { ...weeklyReview, blockers: e.target.value },
+                        },
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-sm text-[#1F1215]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#1F1215]/70 mb-1">
+                    Next Week Focus
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={weeklyReview.nextWeekFocus}
+                    onChange={(e) =>
+                      onChange({
+                        ...state,
+                        weeklyReviews: {
+                          ...state.weeklyReviews,
+                          [monday]: { ...weeklyReview, nextWeekFocus: e.target.value },
+                        },
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-sm text-[#1F1215]"
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className="lg:col-span-5 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-[#7F011F]" />
+                <h2 className="text-lg font-semibold text-[#1F1215]">Academic Wins Log</h2>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!winInput.trim()) return;
+                  onChange({
+                    ...state,
+                    wins: [{ id: `sw-${Date.now()}`, date: today, text: winInput.trim() }, ...state.wins],
+                  });
+                  setWinInput('');
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={winInput}
+                  onChange={(e) => setWinInput(e.target.value)}
+                  placeholder="Record a win..."
+                  className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                />
+                <button
+                  type="submit"
+                  className="px-3.5 py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold shrink-0"
+                >
+                  Save
+                </button>
+              </form>
+              <div className="space-y-2">
+                {state.wins.map((w) => (
+                  <div key={w.id} className="p-3 rounded-xl bg-[#F5EBD0]/75 border border-[#1F1215]/10 text-sm">
+                    <div className="text-xs font-mono-num text-[#7F011F] mb-0.5">{formatShortDate(w.date)}</div>
+                    <div>{w.text}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
