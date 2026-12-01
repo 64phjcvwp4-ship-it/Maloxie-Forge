@@ -71,14 +71,17 @@ import { MealPlannerView } from './components/MealPlannerView';
 import { calcE1RM, WorkoutLogView } from './components/WorkoutLogView';
 import { BodyProgressView } from './components/BodyProgressView';
 import { HabitTrackerView } from './components/HabitTrackerView';
+import { ForgeButton, ForgeIconButton } from './components/ForgeButton';
+import { ForgeBackground } from './components/ForgeBackground';
+import { ForgeCrosshair } from './components/ForgeCrosshair';
 
-const NAV_ITEMS: { id: ToolId; label: string; icon: typeof Home }[] = [
-  { id: 'home', label: 'Home', icon: Home },
-  { id: 'planner', label: 'Study Planner', icon: BookOpen },
-  { id: 'meals', label: 'Meal Planner', icon: Utensils },
-  { id: 'workout', label: 'Workout Log', icon: Dumbbell },
-  { id: 'body', label: 'Body Progress', icon: Scale },
-  { id: 'habits', label: 'Habit Tracker', icon: Flame },
+const NAV_ITEMS: { id: ToolId; label: string; icon: typeof Home; activeTint: string }[] = [
+  { id: 'home', label: 'Home', icon: Home, activeTint: '#09090b' },
+  { id: 'planner', label: 'Study Planner', icon: BookOpen, activeTint: '#7F011F' },
+  { id: 'meals', label: 'Meal Planner', icon: Utensils, activeTint: '#A84A28' },
+  { id: 'workout', label: 'Workout Log', icon: Dumbbell, activeTint: '#d97706' },
+  { id: 'body', label: 'Body Progress', icon: Scale, activeTint: '#1d4ed8' },
+  { id: 'habits', label: 'Habit Tracker', icon: Flame, activeTint: '#6d28d9' },
 ];
 
 function sanitizeId(raw: string): string {
@@ -556,150 +559,173 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh h-dvh grid grid-cols-1 md:grid-cols-[268px_1fr] bg-[#09090b] text-[#fafafa] overflow-hidden print:block print:h-auto print:overflow-visible">
+    <div
+      data-theme="light"
+      className="min-h-dvh h-dvh grid grid-cols-1 md:grid-cols-[268px_1fr] bg-white text-zinc-950 overflow-hidden print:block print:h-auto print:overflow-visible"
+    >
+      <ForgeCrosshair activeTool={activeTool} />
       {/* Mobile Topbar */}
-      <header className="md:hidden flex items-center gap-3 px-4 py-2.5 bg-[#111113] border-b border-white/[0.11] shrink-0 no-print">
-        <button
-          type="button"
+      <header className="md:hidden flex items-center gap-3 px-4 py-2.5 bg-white/75 backdrop-blur-2xl border-b border-white/70 shadow-[0_4px_20px_-8px_rgba(9,9,11,0.08)] shrink-0 no-print">
+        <ForgeIconButton
+          iconSize="md"
+          tint="#ffffff"
+          opacity={0.85}
           onClick={() => setMobileMenuOpen(true)}
           aria-label="Open navigation"
-          className="w-9 h-9 rounded-lg border border-white/[0.12] flex items-center justify-center text-[#fafafa]"
+          className="text-zinc-950"
         >
           <Menu className="w-4 h-4" />
-        </button>
-        <div className="flex items-center gap-2 font-display font-bold text-base text-white whitespace-nowrap">
+        </ForgeIconButton>
+        <div className="flex items-center gap-2 font-display font-bold text-base text-zinc-950 whitespace-nowrap">
           <img
-            src="/assets/aistudio/maloxie-logo-white_8c44896e.png"
+            src="/assets/aistudio/maloxie-logo_5b8c7c60.png"
             alt="Maloxie Forge"
             className="w-6 h-6 object-contain"
           />
           <span>Maloxie Forge</span>
         </div>
-        <span className="ml-auto text-xs text-[#a1a1aa] truncate">{activeNavMeta.label}</span>
+        <span className="ml-auto text-xs text-zinc-500 truncate">{activeNavMeta.label}</span>
       </header>
 
       {/* Mobile Scrim */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-30 bg-black/70 md:hidden no-print"
+          className="fixed inset-0 z-30 bg-zinc-950/30 backdrop-blur-xs md:hidden no-print"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
 
-      {/* Unified Sidebar */}
+      {/* Unified Glass Sidebar */}
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-40 w-[268px] bg-[#111113] border-r border-white/[0.11] flex flex-col gap-5 px-3.5 py-5 overflow-y-auto transition-transform duration-200 md:translate-x-0 no-print ${
+        className={`fixed md:static inset-y-0 left-0 z-40 w-[268px] bg-white/76 backdrop-blur-2xl border-r border-zinc-200/75 shadow-[inset_-1px_0_0_rgba(255,255,255,0.85)] flex flex-col gap-5 px-3.5 py-5 overflow-y-auto transition-transform duration-200 md:translate-x-0 no-print ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="flex items-center gap-3 px-2 pb-1">
           <img
-            src="/assets/aistudio/maloxie-logo-white_8c44896e.png"
+            src="/assets/aistudio/maloxie-logo_5b8c7c60.png"
             alt="Maloxie Forge"
             className="w-9 h-9 object-contain shrink-0"
           />
           <div className="min-w-0">
-            <div className="font-display font-bold text-[17px] tracking-tight text-[#fafafa] truncate">
+            <div className="font-display font-bold text-[17px] tracking-tight text-zinc-950 truncate">
               Maloxie Forge
             </div>
-            <div className="text-[11px] text-[#a1a1aa] truncate">Unified Suite · One Sign-In</div>
+            <div className="text-[11px] text-zinc-500 truncate">Unified Suite · One Sign-In</div>
           </div>
-          <button
-            type="button"
+          <ForgeIconButton
+            iconSize="sm"
+            tint="#ffffff"
+            opacity={0.85}
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close navigation"
-            className="md:hidden ml-auto w-8 h-8 rounded-lg border border-white/[0.12] flex items-center justify-center text-[#a1a1aa]"
+            className="md:hidden ml-auto text-zinc-600 hover:text-zinc-950"
           >
             <X className="w-4 h-4" />
-          </button>
+          </ForgeIconButton>
         </div>
 
-        <nav className="flex flex-col gap-1">
+        <nav className="flex flex-col gap-1.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTool === item.id;
             return (
-              <button
+              <ForgeButton
                 key={item.id}
-                type="button"
+                size="nav"
+                radius={14}
+                tint={active ? item.activeTint : '#f4f4f5'}
+                opacity={active ? 0.94 : 0.48}
                 onClick={() => selectTool(item.id)}
-                className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-left text-sm font-medium transition border whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-white text-[#09090b] border-white font-semibold'
-                    : 'bg-transparent border-transparent text-[#a1a1aa] hover:bg-[#18181b] hover:text-[#fafafa]'
+                className={`text-sm whitespace-nowrap shrink-0 ${
+                  active ? 'text-white font-semibold' : 'text-zinc-700 hover:text-zinc-950 font-medium'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#09090b]' : 'text-[#a1a1aa]'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-zinc-500'}`} />
                 <span>{item.label}</span>
-              </button>
+              </ForgeButton>
             );
           })}
         </nav>
 
-        {/* Single Sign-In Account Box */}
-        <div className="mt-auto pt-4 border-t border-white/[0.11] space-y-3">
+        {/* Single Sign-In Glass Account Box */}
+        <div className="mt-auto pt-4 border-t border-zinc-200/80 space-y-3">
           {user ? (
             <>
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="glass-board-inset rounded-2xl p-2.5 flex items-center gap-2.5 min-w-0">
                 {user.photoURL ? (
                   <img
                     src={user.photoURL}
                     alt={user.displayName || 'Account'}
                     referrerPolicy="no-referrer"
-                    className="w-9 h-9 rounded-xl object-cover border border-white/[0.14] grayscale shrink-0"
+                    className="w-9 h-9 rounded-xl object-cover border border-zinc-200 grayscale shrink-0"
                   />
                 ) : (
-                  <div className="w-9 h-9 rounded-xl bg-[#18181b] border border-white/[0.14] flex items-center justify-center font-semibold text-xs shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-white/80 border border-zinc-200 flex items-center justify-center font-semibold text-xs text-zinc-900 shrink-0">
                     {(user.displayName || user.email || 'M')[0].toUpperCase()}
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#fafafa] truncate">
+                  <div className="text-xs font-semibold text-zinc-950 truncate">
                     {user.displayName || 'Maloxie Member'}
                   </div>
-                  <div className="text-[11px] text-[#a1a1aa] truncate">{user.email}</div>
+                  <div className="text-[11px] text-zinc-500 truncate">{user.email}</div>
                 </div>
               </div>
-              <button
-                type="button"
+              <ForgeButton
+                size="md"
+                fullWidth
+                tint="#ffffff"
+                opacity={0.9}
                 onClick={handleSignOut}
-                className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-white/[0.14] text-xs font-semibold text-[#fafafa] hover:bg-[#18181b] transition whitespace-nowrap"
+                className="text-xs font-semibold text-zinc-900 whitespace-nowrap"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Sign out
-              </button>
+              </ForgeButton>
             </>
           ) : (
-            <div className="space-y-2.5">
-              <p className="text-xs text-[#a1a1aa] leading-relaxed">
+            <div className="glass-board-inset rounded-2xl p-3 space-y-2.5">
+              <p className="text-xs text-zinc-600 leading-relaxed">
                 Sign in once with Google to sync all five tools across devices.
               </p>
-              <button
-                type="button"
+              <ForgeButton
+                size="md"
+                fullWidth
                 disabled={authLoading}
+                tint="#09090b"
+                opacity={0.94}
                 onClick={handleSignIn}
-                className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white text-[#09090b] text-xs font-semibold hover:bg-zinc-200 transition whitespace-nowrap"
+                className="text-white text-xs font-semibold whitespace-nowrap"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>Sign in with Google</span>
-              </button>
+              </ForgeButton>
             </div>
           )}
         </div>
       </aside>
 
       {/* Main Content Viewport */}
-      <main className="min-w-0 flex flex-col h-full overflow-hidden print:h-auto print:overflow-visible">
+      <main className="relative min-w-0 flex flex-col h-full overflow-hidden bg-white print:h-auto print:overflow-visible print:bg-white">
+        <ForgeBackground activeTool={activeTool} />
+
         {authError && (
-          <div className="px-5 py-2.5 bg-[#18181b] border-b border-white/25 text-xs text-white flex items-center justify-between gap-3 shrink-0 no-print">
+          <div className="relative z-10 px-5 py-2.5 bg-rose-50/85 backdrop-blur-xl border-b border-rose-200 text-xs text-rose-900 flex items-center justify-between gap-3 shrink-0 no-print">
             <span>{authError}</span>
-            <button type="button" onClick={() => setAuthError(null)} className="underline shrink-0">
+            <ForgeButton
+              size="xs"
+              tint="#ffe4e6"
+              opacity={0.85}
+              onClick={() => setAuthError(null)}
+              className="text-rose-900 text-xs font-semibold shrink-0"
+            >
               Dismiss
-            </button>
+            </ForgeButton>
           </div>
         )}
 
-        <div className="flex-1 min-h-0 overflow-hidden print:overflow-visible">
+        <div className="relative z-10 flex-1 min-h-0 overflow-hidden print:overflow-visible">
           {activeTool === 'home' && (
             <ForgeHome
               user={user}

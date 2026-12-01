@@ -29,6 +29,7 @@ import type {
   WeightLogItem,
 } from '../types/forge';
 import { formatShortDate, getTodayIso } from '../data/seedData';
+import { ForgeButton } from './ForgeButton';
 
 interface BodyProgressViewProps {
   unitSystem: 'metric' | 'imperial';
@@ -231,58 +232,61 @@ export function BodyProgressView({
   const rightPhotoSet = photoSets.find((p) => p.id === compareRightId) || photoSets[photoSets.length - 1];
 
   return (
-    <div className="h-full overflow-y-auto bg-[#0b0b0e] text-[#f3f1ee]">
+    <div data-theme="light" className="h-full overflow-y-auto bg-transparent text-[#0F1B2D]">
       <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7">
-        {/* Header */}
-        <header className="rounded-2xl bg-[#131318] border border-white/[0.085] p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        {/* Glass Header */}
+        <header className="rounded-3xl glass-board-body p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#60a5fa]">
+            <div className="flex items-center gap-2 text-xs font-medium text-blue-700">
               <Scale className="w-4 h-4" />
               <span>Maloxie Body Progress</span>
               <span aria-hidden="true">·</span>
               <span>{bodyGoals.goalTitle}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#f3f1ee]">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1B2D]">
               Composition &amp; Measurements
             </h1>
-            <p className="text-sm text-[#a39f99] max-w-xl">
+            <p className="text-sm text-[#475B75] max-w-xl">
               Weight &amp; body-fat trajectories, 8-site tape logs, side-by-side photo comparisons, clothing fit, and non-scale wins.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="px-4 py-2 rounded-xl bg-[#1a1a21] border border-white/[0.08] text-xs">
-              <div className="text-[#a39f99]">Latest Weight</div>
-              <div className="font-mono-num font-semibold text-base text-[#f3f1ee]">
+            <div className="glass-lift px-4 py-2.5 rounded-2xl bg-white/60 border border-white/80 backdrop-blur-md text-xs shadow-xs">
+              <div className="text-[#475B75]">Latest Weight</div>
+              <div className="font-mono-num font-semibold text-base text-[#0F1B2D]">
                 {latestWeight ? `${displayWeight(latestWeight.weightKg, unitSystem)} ${weightUnit}` : '—'}
               </div>
             </div>
-            <div className="px-4 py-2 rounded-xl bg-[#1a1a21] border border-white/[0.08] text-xs">
-              <div className="text-[#a39f99]">Total Change</div>
-              <div className="font-mono-num font-semibold text-base text-[#60a5fa]">
+            <div className="glass-lift px-4 py-2.5 rounded-2xl glass-board-body-accent text-xs text-white">
+              <div className="text-blue-100/85">Total Change</div>
+              <div className="font-mono-num font-semibold text-base text-white">
                 {weightDeltaKg > 0 ? `+${displayWeight(weightDeltaKg, unitSystem)}` : displayWeight(weightDeltaKg, unitSystem)}{' '}
                 {weightUnit}
               </div>
             </div>
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#1a1a21] border border-white/[0.08]">
+            <div className="flex items-center gap-1 p-1 rounded-2xl bg-white/55 border border-white/75 backdrop-blur-md">
               {(['metric', 'imperial'] as const).map((sys) => (
-                <button
+                <ForgeButton
                   key={sys}
-                  type="button"
+                  size="xs"
+                  radius={12}
+                  tint={unitSystem === sys ? '#1d4ed8' : '#E4ECF7'}
+                  opacity={unitSystem === sys ? 0.92 : 0.45}
                   onClick={() => onChangeUnitSystem(sys)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
-                    unitSystem === sys ? 'bg-[#60a5fa] text-[#071426]' : 'text-[#a39f99] hover:text-[#f3f1ee]'
+                  className={`text-xs font-semibold whitespace-nowrap shrink-0 ${
+                    unitSystem === sys ? 'text-white' : 'text-[#475B75] hover:text-[#0F1B2D]'
                   }`}
                 >
                   {sys === 'metric' ? 'kg / cm' : 'lbs / in'}
-                </button>
+                </ForgeButton>
               ))}
             </div>
           </div>
         </header>
 
         {/* Tabs */}
-        <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#131318] border border-white/[0.085] w-fit">
+        <div className="flex flex-wrap items-center gap-1 p-1.5 rounded-2xl glass-board-body w-fit">
           {(
             [
               ['weight', 'Weight & Goals'],
@@ -291,16 +295,19 @@ export function BodyProgressView({
               ['journal', 'Clothing Fit & Wins'],
             ] as const
           ).map(([id, label]) => (
-            <button
+            <ForgeButton
               key={id}
-              type="button"
+              size="sm"
+              radius={12}
+              tint={tab === id ? '#1d4ed8' : '#E4ECF7'}
+              opacity={tab === id ? 0.92 : 0.45}
               onClick={() => setTab(id)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
-                tab === id ? 'bg-[#60a5fa] text-[#071426]' : 'text-[#a39f99] hover:text-[#f3f1ee]'
+              className={`text-xs font-semibold whitespace-nowrap shrink-0 ${
+                tab === id ? 'text-white' : 'text-[#475B75] hover:text-[#0F1B2D]'
               }`}
             >
               {label}
-            </button>
+            </ForgeButton>
           ))}
         </div>
 
@@ -308,12 +315,12 @@ export function BodyProgressView({
         {tab === 'weight' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-8 space-y-6">
-              <section className="forge-surface rounded-2xl p-5 space-y-4">
+              <section className="rounded-3xl glass-board-body p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-semibold text-[#f3f1ee]">
+                  <h2 className="text-lg font-semibold text-[#0F1B2D]">
                     Weight Trend ({weightUnit})
                   </h2>
-                  <div className="text-xs text-[#a39f99] font-mono-num">
+                  <div className="text-xs text-[#475B75] font-mono-num">
                     {bodyGoals.targetWeightKg
                       ? `Target ${displayWeight(bodyGoals.targetWeightKg, unitSystem)} ${weightUnit}`
                       : ''}
@@ -321,33 +328,33 @@ export function BodyProgressView({
                   </div>
                 </div>
                 {weightChartData.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-[#a39f99]">Add your first weigh-in to plot your trend.</p>
+                  <p className="py-10 text-center text-sm text-[#475B75]">Add your first weigh-in to plot your trend.</p>
                 ) : (
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={weightChartData}>
                         <defs>
                           <linearGradient id="weightFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#60a5fa" stopOpacity={0.35} />
-                            <stop offset="95%" stopColor="#60a5fa" stopOpacity={0.02} />
+                            <stop offset="5%" stopColor="#2563eb" stopOpacity={0.22} />
+                            <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-                        <XAxis dataKey="date" stroke="#a39f99" fontSize={12} />
-                        <YAxis stroke="#a39f99" fontSize={12} domain={['dataMin - 2', 'dataMax + 2']} />
+                        <CartesianGrid stroke="rgba(15,27,45,0.08)" vertical={false} />
+                        <XAxis dataKey="date" stroke="#475b75" fontSize={12} />
+                        <YAxis stroke="#475b75" fontSize={12} domain={['dataMin - 2', 'dataMax + 2']} />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: '#1a1a21',
-                            border: '1px solid rgba(255,255,255,0.12)',
+                            backgroundColor: '#ffffff',
+                            border: '1px solid #d5e1f0',
                             borderRadius: '12px',
-                            color: '#f3f1ee',
+                            color: '#0f1b2d',
                             fontSize: '12px',
                           }}
                         />
                         <Area
                           type="monotone"
                           dataKey="weight"
-                          stroke="#60a5fa"
+                          stroke="#1d4ed8"
                           strokeWidth={2.5}
                           fill="url(#weightFill)"
                         />
@@ -357,23 +364,23 @@ export function BodyProgressView({
                 )}
               </section>
 
-              <section className="forge-surface rounded-2xl p-5 space-y-3">
-                <h2 className="text-lg font-semibold text-[#f3f1ee]">Check-In History</h2>
-                <div className="divide-y divide-white/[0.06]">
+              <section className="rounded-3xl glass-board-body p-5 space-y-3">
+                <h2 className="text-lg font-semibold text-[#0F1B2D]">Check-In History</h2>
+                <div className="divide-y divide-[#D5E1F0]">
                   {[...sortedWeights].reverse().map((w) => (
                     <div key={w.id} className="py-3 flex items-center justify-between gap-3 text-sm">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 font-mono-num">
-                          <span className="font-semibold text-[#f3f1ee]">
+                          <span className="font-semibold text-[#0F1B2D]">
                             {displayWeight(w.weightKg, unitSystem)} {weightUnit}
                           </span>
                           {w.bodyFatPct !== undefined && (
-                            <span className="text-xs text-[#60a5fa]">{w.bodyFatPct}% BF</span>
+                            <span className="text-xs text-blue-700 font-medium">{w.bodyFatPct}% BF</span>
                           )}
-                          <span className="text-xs text-[#a39f99]">· {formatShortDate(w.date)}</span>
+                          <span className="text-xs text-[#475B75]">· {formatShortDate(w.date)}</span>
                         </div>
                         {(w.clothesFit || w.notes) && (
-                          <div className="text-xs text-[#a39f99] truncate mt-0.5">
+                          <div className="text-xs text-[#475B75] truncate mt-0.5">
                             {w.clothesFit || w.notes}
                           </div>
                         )}
@@ -381,7 +388,7 @@ export function BodyProgressView({
                       <button
                         type="button"
                         onClick={() => onDeleteWeightLog(w.id)}
-                        className="p-1.5 text-[#a39f99] hover:text-rose-300 shrink-0"
+                        className="p-1.5 text-[#64748B] hover:text-rose-600 shrink-0"
                         aria-label="Delete weigh-in"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -412,42 +419,42 @@ export function BodyProgressView({
                   setWFit('');
                   setWNotes('');
                 }}
-                className="forge-surface rounded-2xl p-5 space-y-3 text-xs"
+                className="rounded-3xl glass-board-body p-5 space-y-3 text-xs"
               >
-                <h2 className="text-base font-semibold text-[#f3f1ee]">Log Weight Check-In</h2>
+                <h2 className="text-base font-semibold text-[#0F1B2D]">Log Weight Check-In</h2>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1 text-[#a39f99]">
+                  <label className="space-y-1 text-[#475B75]">
                     <span>Date</span>
                     <input
                       type="date"
                       value={wDate}
                       onChange={(e) => setWDate(e.target.value)}
-                      className="w-full px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                     />
                   </label>
-                  <label className="space-y-1 text-[#a39f99]">
+                  <label className="space-y-1 text-[#475B75]">
                     <span>Weight ({weightUnit})</span>
                     <input
                       type="number"
                       step="0.1"
                       value={wInput}
                       onChange={(e) => setWInput(e.target.value)}
-                      className="w-full px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                     />
                   </label>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1 text-[#a39f99]">
+                  <label className="space-y-1 text-[#475B75]">
                     <span>Body Fat % (opt)</span>
                     <input
                       type="number"
                       step="0.1"
                       value={bfInput}
                       onChange={(e) => setBfInput(e.target.value)}
-                      className="w-full px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                     />
                   </label>
-                  <label className="space-y-1 text-[#a39f99]">
+                  <label className="space-y-1 text-[#475B75]">
                     <span>Energy ({wEnergy}/10)</span>
                     <input
                       type="range"
@@ -455,7 +462,7 @@ export function BodyProgressView({
                       max={10}
                       value={wEnergy}
                       onChange={(e) => setWEnergy(Number(e.target.value))}
-                      className="w-full mt-2 accent-[#60a5fa]"
+                      className="w-full mt-2 accent-blue-700"
                     />
                   </label>
                 </div>
@@ -465,7 +472,7 @@ export function BodyProgressView({
                   maxLength={240}
                   onChange={(e) => setWFit(e.target.value)}
                   placeholder="Clothing fit note (e.g. Waistband looser)..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                 />
                 <input
                   type="text"
@@ -473,29 +480,33 @@ export function BodyProgressView({
                   maxLength={600}
                   onChange={(e) => setWNotes(e.target.value)}
                   placeholder="Context notes..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                 />
-                <button
+                <ForgeButton
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-[#60a5fa] text-[#071426] font-semibold whitespace-nowrap shrink-0"
+                  size="md"
+                  fullWidth
+                  tint="#1d4ed8"
+                  opacity={0.92}
+                  className="text-white font-semibold whitespace-nowrap shrink-0"
                 >
                   Save Check-In
-                </button>
+                </ForgeButton>
               </form>
 
-              <section className="forge-surface rounded-2xl p-5 space-y-3 text-xs">
-                <h2 className="text-base font-semibold text-[#f3f1ee]">Body Phase Target</h2>
-                <label className="block space-y-1 text-[#a39f99]">
+              <section className="rounded-3xl glass-board-body p-5 space-y-3 text-xs">
+                <h2 className="text-base font-semibold text-[#0F1B2D]">Body Phase Target</h2>
+                <label className="block space-y-1 text-[#475B75]">
                   <span>Phase Name</span>
                   <input
                     type="text"
                     value={bodyGoals.goalTitle}
                     onChange={(e) => onUpdateBodyGoals({ ...bodyGoals, goalTitle: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1 text-[#a39f99]">
+                  <label className="space-y-1 text-[#475B75]">
                     <span>Target ({weightUnit})</span>
                     <input
                       type="number"
@@ -507,10 +518,10 @@ export function BodyProgressView({
                           targetWeightKg: toKg(Number(e.target.value) || 74, unitSystem),
                         })
                       }
-                      className="w-full px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                     />
                   </label>
-                  <label className="space-y-1 text-[#a39f99]">
+                  <label className="space-y-1 text-[#475B75]">
                     <span>Height (cm)</span>
                     <input
                       type="number"
@@ -518,18 +529,18 @@ export function BodyProgressView({
                       onChange={(e) =>
                         onUpdateBodyGoals({ ...bodyGoals, heightCm: Number(e.target.value) || 176 })
                       }
-                      className="w-full px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                      className="w-full px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                     />
                   </label>
                 </div>
-                <label className="inline-flex items-center gap-2 text-[#a39f99] pt-1 cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-[#475B75] pt-1 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={bodyGoals.showBmiCalculator}
                     onChange={(e) =>
                       onUpdateBodyGoals({ ...bodyGoals, showBmiCalculator: e.target.checked })
                     }
-                    className="accent-[#60a5fa]"
+                    className="accent-blue-700"
                   />
                   <span>Display BMI readout</span>
                 </label>
@@ -541,15 +552,15 @@ export function BodyProgressView({
         {/* TAB 2: TAPE MEASUREMENTS */}
         {tab === 'measurements' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-7 forge-surface rounded-2xl p-5 space-y-4">
+            <section className="lg:col-span-7 rounded-3xl glass-board-body p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Ruler className="w-5 h-5 text-[#60a5fa]" />
-                  <h2 className="text-lg font-semibold text-[#f3f1ee]">
+                  <Ruler className="w-5 h-5 text-blue-700" />
+                  <h2 className="text-lg font-semibold text-[#0F1B2D]">
                     8-Site Comparison ({lenUnit})
                   </h2>
                 </div>
-                <span className="text-xs text-[#a39f99] font-mono-num">
+                <span className="text-xs text-[#475B75] font-mono-num">
                   {sortedMeasurements.length} tape logs
                 </span>
               </div>
@@ -557,7 +568,7 @@ export function BodyProgressView({
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-[#a39f99] border-b border-white/[0.08]">
+                    <tr className="text-[#475B75] border-b border-[#D5E1F0]">
                       <th className="py-2 pr-3 text-left">Site</th>
                       <th className="py-2 px-2 text-right">Baseline</th>
                       <th className="py-2 px-2 text-right">Latest</th>
@@ -565,7 +576,7 @@ export function BodyProgressView({
                       <th className="py-2 pl-2 text-right">Target</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-[#D5E1F0]">
                     {MEASUREMENT_SITES.map(({ key, label }) => {
                       const base = baselineMeas?.valuesCm[key];
                       const cur = latestMeas?.valuesCm[key];
@@ -576,17 +587,17 @@ export function BodyProgressView({
                           : null;
                       return (
                         <tr key={key}>
-                          <td className="py-2.5 pr-3 font-medium text-[#f3f1ee]">{label}</td>
-                          <td className="py-2.5 px-2 text-right font-mono-num text-[#a39f99]">
+                          <td className="py-2.5 pr-3 font-medium text-[#0F1B2D]">{label}</td>
+                          <td className="py-2.5 px-2 text-right font-mono-num text-[#475B75]">
                             {displayLen(base, unitSystem)} {base !== undefined ? lenUnit : ''}
                           </td>
-                          <td className="py-2.5 px-2 text-right font-mono-num font-semibold text-[#f3f1ee]">
+                          <td className="py-2.5 px-2 text-right font-mono-num font-semibold text-[#0F1B2D]">
                             {displayLen(cur, unitSystem)} {cur !== undefined ? lenUnit : ''}
                           </td>
-                          <td className="py-2.5 px-2 text-right font-mono-num text-[#60a5fa]">
+                          <td className="py-2.5 px-2 text-right font-mono-num text-blue-700 font-medium">
                             {delta !== null ? `${delta > 0 ? '+' : ''}${delta} ${lenUnit}` : '—'}
                           </td>
-                          <td className="py-2.5 pl-2 text-right font-mono-num text-[#a39f99]">
+                          <td className="py-2.5 pl-2 text-right font-mono-num text-[#475B75]">
                             {displayLen(target, unitSystem)} {target !== undefined ? lenUnit : ''}
                           </td>
                         </tr>
@@ -596,30 +607,30 @@ export function BodyProgressView({
                 </table>
               </div>
 
-              <div className="pt-3 border-t border-white/[0.06] space-y-2">
-                <h3 className="text-xs font-semibold text-[#a39f99]">Recent Tape Entries</h3>
+              <div className="pt-3 border-t border-[#D5E1F0] space-y-2">
+                <h3 className="text-xs font-semibold text-[#475B75]">Recent Tape Entries</h3>
                 {sortedMeasurements
                   .slice()
                   .reverse()
                   .map((m) => (
                     <div
                       key={m.id}
-                      className="p-3 rounded-xl bg-[#1a1a21] flex items-center justify-between gap-3 text-xs"
+                      className="p-3 rounded-2xl bg-white/55 border border-white/75 backdrop-blur-md flex items-center justify-between gap-3 text-xs"
                     >
                       <div>
-                        <span className="font-mono-num font-semibold text-[#f3f1ee]">
+                        <span className="font-mono-num font-semibold text-[#0F1B2D]">
                           {formatShortDate(m.date)}
                         </span>
-                        <span className="text-[#a39f99]">
+                        <span className="text-[#475B75]">
                           {' · '}Waist {displayLen(m.valuesCm.waist, unitSystem)} {lenUnit} · Chest{' '}
                           {displayLen(m.valuesCm.chest, unitSystem)} {lenUnit}
                         </span>
-                        {m.notes && <div className="text-[#a39f99] mt-0.5">{m.notes}</div>}
+                        {m.notes && <div className="text-[#475B75] mt-0.5">{m.notes}</div>}
                       </div>
                       <button
                         type="button"
                         onClick={() => onDeleteMeasurementLog(m.id)}
-                        className="p-1 text-[#a39f99] hover:text-rose-300"
+                        className="p-1 text-[#64748B] hover:text-rose-600"
                         aria-label="Delete measurement log"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -647,28 +658,28 @@ export function BodyProgressView({
                 });
                 setMNotes('');
               }}
-              className="lg:col-span-5 forge-surface rounded-2xl p-5 space-y-3 text-xs h-fit"
+              className="lg:col-span-5 rounded-3xl glass-board-body p-5 space-y-3 text-xs h-fit"
             >
-              <h2 className="text-base font-semibold text-[#f3f1ee]">Record Tape Check-In ({lenUnit})</h2>
-              <label className="block space-y-1 text-[#a39f99]">
+              <h2 className="text-base font-semibold text-[#0F1B2D]">Record Tape Check-In ({lenUnit})</h2>
+              <label className="block space-y-1 text-[#475B75]">
                 <span>Date</span>
                 <input
                   type="date"
                   value={mDate}
                   onChange={(e) => setMDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                 />
               </label>
               <div className="grid grid-cols-2 gap-2.5">
                 {MEASUREMENT_SITES.map(({ key, label }) => (
-                  <label key={key} className="space-y-1 text-[#a39f99]">
+                  <label key={key} className="space-y-1 text-[#475B75]">
                     <span>{label}</span>
                     <input
                       type="number"
                       step="0.1"
                       value={mInputs[key] || ''}
                       onChange={(e) => setMInputs((prev) => ({ ...prev, [key]: e.target.value }))}
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                     />
                   </label>
                 ))}
@@ -679,14 +690,18 @@ export function BodyProgressView({
                 maxLength={600}
                 onChange={(e) => setMNotes(e.target.value)}
                 placeholder="Notes (e.g. Fasted morning tape)..."
-                className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                className="w-full px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
               />
-              <button
+              <ForgeButton
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#60a5fa] text-[#071426] font-semibold"
+                size="md"
+                fullWidth
+                tint="#1d4ed8"
+                opacity={0.92}
+                className="text-white font-semibold"
               >
                 Save Measurements
-              </button>
+              </ForgeButton>
             </form>
           </div>
         )}
@@ -694,17 +709,17 @@ export function BodyProgressView({
         {/* TAB 3: PROGRESS PHOTOS */}
         {tab === 'photos' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-5 forge-surface rounded-2xl p-5 space-y-4 text-xs">
+            <section className="lg:col-span-5 rounded-3xl glass-board-body p-5 space-y-4 text-xs">
               <div className="flex items-center gap-2">
-                <Camera className="w-4 h-4 text-[#60a5fa]" />
-                <h2 className="text-base font-semibold text-[#f3f1ee]">Add Progress Photo Set</h2>
+                <Camera className="w-4 h-4 text-blue-700" />
+                <h2 className="text-base font-semibold text-[#0F1B2D]">Add Progress Photo Set</h2>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="date"
                   value={photoDate}
                   onChange={(e) => setPhotoDate(e.target.value)}
-                  className="px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                  className="px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                 />
                 <input
                   type="text"
@@ -712,7 +727,7 @@ export function BodyProgressView({
                   maxLength={100}
                   onChange={(e) => setPhotoLabel(e.target.value)}
                   placeholder="Label (e.g. Week 8)"
-                  className="px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                  className="px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                 />
               </div>
 
@@ -722,14 +737,14 @@ export function BodyProgressView({
                   return (
                     <label
                       key={angle}
-                      className="rounded-xl bg-[#1a1a21] border border-dashed border-white/15 p-3 flex flex-col items-center justify-center gap-1.5 cursor-pointer hover:border-[#60a5fa]/60 min-h-[108px] overflow-hidden"
+                      className="rounded-xl bg-[#F4F8FD] border border-dashed border-[#A7C0DF] p-3 flex flex-col items-center justify-center gap-1.5 cursor-pointer hover:border-blue-600 min-h-[108px] overflow-hidden"
                     >
                       {preview ? (
                         <img src={preview} alt={`${angle} preview`} className="w-full h-24 object-cover rounded-lg" />
                       ) : (
                         <>
-                          <Plus className="w-4 h-4 text-[#60a5fa]" />
-                          <span className="capitalize text-[#a39f99]">{angle}</span>
+                          <Plus className="w-4 h-4 text-blue-700" />
+                          <span className="capitalize text-[#475B75]">{angle}</span>
                         </>
                       )}
                       <input
@@ -743,9 +758,12 @@ export function BodyProgressView({
                 })}
               </div>
 
-              <button
-                type="button"
+              <ForgeButton
+                size="md"
+                fullWidth
                 disabled={!photoFront && !photoSide && !photoBack}
+                tint="#1d4ed8"
+                opacity={0.92}
                 onClick={() => {
                   onAddPhotoSet({
                     id: `ps-${Date.now()}`,
@@ -762,33 +780,36 @@ export function BodyProgressView({
                   setPhotoSide(undefined);
                   setPhotoBack(undefined);
                 }}
-                className="w-full py-2.5 rounded-xl bg-[#60a5fa] text-[#071426] font-semibold disabled:opacity-45"
+                className="text-white font-semibold"
               >
                 Save Photo Check-In
-              </button>
+              </ForgeButton>
             </section>
 
-            <section className="lg:col-span-7 forge-surface rounded-2xl p-5 space-y-4">
+            <section className="lg:col-span-7 rounded-3xl glass-board-body p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold text-[#f3f1ee]">Side-by-Side Comparison</h2>
-                <div className="flex items-center gap-1 p-1 rounded-lg bg-[#1a1a21]">
+                <h2 className="text-lg font-semibold text-[#0F1B2D]">Side-by-Side Comparison</h2>
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-[#E4ECF7] border border-[#C9D8EC]">
                   {(['front', 'side', 'back'] as const).map((ang) => (
-                    <button
+                    <ForgeButton
                       key={ang}
-                      type="button"
+                      size="xs"
+                      radius={10}
+                      tint={photoAngle === ang ? '#1d4ed8' : '#E4ECF7'}
+                      opacity={photoAngle === ang ? 0.92 : 0.45}
                       onClick={() => setPhotoAngle(ang)}
-                      className={`px-2.5 py-1 rounded text-xs font-semibold capitalize ${
-                        photoAngle === ang ? 'bg-[#60a5fa] text-[#071426]' : 'text-[#a39f99]'
+                      className={`text-xs font-semibold capitalize ${
+                        photoAngle === ang ? 'text-white' : 'text-[#475B75] hover:text-[#0F1B2D]'
                       }`}
                     >
                       {ang}
-                    </button>
+                    </ForgeButton>
                   ))}
                 </div>
               </div>
 
               {photoSets.length === 0 ? (
-                <div className="py-12 text-center text-sm text-[#a39f99]">
+                <div className="py-12 text-center text-sm text-[#475B75]">
                   Upload your first compressed progress check-in to compare angles across weeks.
                 </div>
               ) : (
@@ -802,7 +823,7 @@ export function BodyProgressView({
                         <select
                           value={side.set?.id || ''}
                           onChange={(e) => side.setter(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs text-[#f3f1ee]"
+                          className="w-full px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-xs text-[#0F1B2D]"
                         >
                           {photoSets.map((ps) => (
                             <option key={ps.id} value={ps.id}>
@@ -810,7 +831,7 @@ export function BodyProgressView({
                             </option>
                           ))}
                         </select>
-                        <div className="h-64 rounded-xl bg-[#1a1a21] border border-white/[0.06] overflow-hidden flex items-center justify-center">
+                        <div className="h-64 rounded-2xl bg-white/55 border border-white/75 backdrop-blur-md overflow-hidden flex items-center justify-center">
                           {side.set?.photos[photoAngle] ? (
                             <img
                               src={side.set.photos[photoAngle]}
@@ -818,7 +839,7 @@ export function BodyProgressView({
                               className="w-full h-full object-cover"
                             />
                           ) : (
-                            <span className="text-xs text-[#a39f99]">No {photoAngle} photo</span>
+                            <span className="text-xs text-[#475B75]">No {photoAngle} photo</span>
                           )}
                         </div>
                       </div>
@@ -829,14 +850,14 @@ export function BodyProgressView({
                     {photoSets.map((ps) => (
                       <div
                         key={ps.id}
-                        className="px-3 py-1.5 rounded-lg bg-[#1a1a21] text-xs flex items-center gap-2"
+                        className="px-3 py-1.5 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-xs flex items-center gap-2"
                       >
                         <span className="font-mono-num">{formatShortDate(ps.date)}</span>
-                        {ps.label && <span className="text-[#a39f99]">{ps.label}</span>}
+                        {ps.label && <span className="text-[#475B75]">{ps.label}</span>}
                         <button
                           type="button"
                           onClick={() => onDeletePhotoSet(ps.id)}
-                          className="text-[#a39f99] hover:text-rose-300"
+                          className="text-[#64748B] hover:text-rose-600"
                           aria-label="Delete photo set"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -853,10 +874,10 @@ export function BodyProgressView({
         {/* TAB 4: CLOTHING FIT & NON-SCALE WINS */}
         {tab === 'journal' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-6 forge-surface rounded-2xl p-5 space-y-4">
+            <section className="lg:col-span-6 rounded-3xl glass-board-body p-5 space-y-4">
               <div className="flex items-center gap-2">
-                <Shirt className="w-4 h-4 text-[#60a5fa]" />
-                <h2 className="text-lg font-semibold text-[#f3f1ee]">Clothing Size &amp; Fit Tracker</h2>
+                <Shirt className="w-4 h-4 text-blue-700" />
+                <h2 className="text-lg font-semibold text-[#0F1B2D]">Clothing Size &amp; Fit Tracker</h2>
               </div>
               <form
                 onSubmit={(e) => {
@@ -879,7 +900,7 @@ export function BodyProgressView({
                   <select
                     value={clothCategory}
                     onChange={(e) => setClothCategory(e.target.value as ClothingSizeItem['category'])}
-                    className="px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                   >
                     <option value="tops">Tops</option>
                     <option value="bottoms">Bottoms</option>
@@ -892,12 +913,12 @@ export function BodyProgressView({
                     maxLength={40}
                     onChange={(e) => setClothSize(e.target.value)}
                     placeholder="Size (e.g. 31W, M)"
-                    className="px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                   />
                   <select
                     value={clothFit}
                     onChange={(e) => setClothFit(e.target.value as ClothingSizeItem['fit'])}
-                    className="px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                   >
                     <option value="tight">Tight</option>
                     <option value="snug">Snug</option>
@@ -912,25 +933,28 @@ export function BodyProgressView({
                     maxLength={400}
                     onChange={(e) => setClothNotes(e.target.value)}
                     placeholder="Garment note..."
-                    className="flex-1 px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="flex-1 px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                   />
-                  <button
+                  <ForgeButton
                     type="submit"
-                    className="px-4 py-2 rounded-lg bg-[#60a5fa] text-[#071426] font-semibold whitespace-nowrap shrink-0"
+                    size="sm"
+                    tint="#1d4ed8"
+                    opacity={0.92}
+                    className="text-white font-semibold whitespace-nowrap shrink-0"
                   >
                     Log Fit
-                  </button>
+                  </ForgeButton>
                 </div>
               </form>
 
-              <div className="divide-y divide-white/[0.06]">
+              <div className="divide-y divide-[#D5E1F0]">
                 {clothingSizes.map((c) => (
                   <div key={c.id} className="py-3 flex items-center justify-between gap-2 text-xs">
                     <div>
-                      <div className="font-semibold text-[#f3f1ee] capitalize">
+                      <div className="font-semibold text-[#0F1B2D] capitalize">
                         {c.category} · {c.sizeLabel} ({c.fit.replace('_', ' ')})
                       </div>
-                      <div className="text-[#a39f99]">
+                      <div className="text-[#475B75]">
                         {formatShortDate(c.date)}
                         {c.notes ? ` · ${c.notes}` : ''}
                       </div>
@@ -938,7 +962,7 @@ export function BodyProgressView({
                     <button
                       type="button"
                       onClick={() => onDeleteClothingSize(c.id)}
-                      className="p-1 text-[#a39f99] hover:text-rose-300"
+                      className="p-1 text-[#64748B] hover:text-rose-600"
                       aria-label="Delete clothing size"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -948,10 +972,10 @@ export function BodyProgressView({
               </div>
             </section>
 
-            <section className="lg:col-span-6 forge-surface rounded-2xl p-5 space-y-4">
+            <section className="lg:col-span-6 rounded-3xl glass-board-body p-5 space-y-4">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#60a5fa]" />
-                <h2 className="text-lg font-semibold text-[#f3f1ee]">Non-Scale Wins &amp; Milestones</h2>
+                <Sparkles className="w-4 h-4 text-blue-700" />
+                <h2 className="text-lg font-semibold text-[#0F1B2D]">Non-Scale Wins &amp; Milestones</h2>
               </div>
 
               <form
@@ -975,7 +999,7 @@ export function BodyProgressView({
                   <select
                     value={winCategory}
                     onChange={(e) => setWinCategory(e.target.value as BodyWinItem['category'])}
-                    className="px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                   >
                     <option value="win">Non-Scale Win</option>
                     <option value="milestone">Milestone</option>
@@ -987,7 +1011,7 @@ export function BodyProgressView({
                     maxLength={120}
                     onChange={(e) => setWinTitle(e.target.value)}
                     placeholder="Headline..."
-                    className="flex-1 px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="flex-1 px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                   />
                 </div>
                 <textarea
@@ -996,31 +1020,34 @@ export function BodyProgressView({
                   maxLength={1000}
                   onChange={(e) => setWinContent(e.target.value)}
                   placeholder="Write what improved (energy, posture, recovery, stamina)..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                 />
-                <button
+                <ForgeButton
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#60a5fa] text-[#071426] font-semibold"
+                  size="sm"
+                  tint="#1d4ed8"
+                  opacity={0.92}
+                  className="text-white font-semibold"
                 >
                   Save Entry
-                </button>
+                </ForgeButton>
               </form>
 
               <div className="space-y-2.5">
                 {bodyWins.map((bw) => (
-                  <div key={bw.id} className="p-3.5 rounded-xl bg-[#1a1a21] border border-white/[0.07] space-y-1">
+                  <div key={bw.id} className="p-3.5 rounded-2xl bg-white/55 border border-white/75 backdrop-blur-md space-y-1">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-[11px] text-[#60a5fa] capitalize">
+                        <div className="text-[11px] text-blue-700 font-medium capitalize">
                           {bw.category} · {formatShortDate(bw.date)}
                         </div>
-                        <h3 className="text-sm font-semibold text-[#f3f1ee]">{bw.title}</h3>
+                        <h3 className="text-sm font-semibold text-[#0F1B2D]">{bw.title}</h3>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => onTogglePinWin(bw.id, !bw.pinned)}
-                          className={`p-1 ${bw.pinned ? 'text-[#60a5fa]' : 'text-[#a39f99] hover:text-white'}`}
+                          className={`p-1 ${bw.pinned ? 'text-blue-700' : 'text-[#64748B] hover:text-[#0F1B2D]'}`}
                           aria-label="Pin note"
                         >
                           <Pin className="w-3.5 h-3.5" />
@@ -1028,14 +1055,14 @@ export function BodyProgressView({
                         <button
                           type="button"
                           onClick={() => onDeleteBodyWin(bw.id)}
-                          className="p-1 text-[#a39f99] hover:text-rose-300"
+                          className="p-1 text-[#64748B] hover:text-rose-600"
                           aria-label="Delete win"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
-                    <p className="text-xs text-[#a39f99] leading-relaxed">{bw.content}</p>
+                    <p className="text-xs text-[#475B75] leading-relaxed">{bw.content}</p>
                   </div>
                 ))}
               </div>

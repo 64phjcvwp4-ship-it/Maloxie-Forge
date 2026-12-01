@@ -1,5 +1,7 @@
 import React from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { ForgeButton } from './ForgeButton';
+import { ForgeBackground } from './ForgeBackground';
 
 interface State {
   hasError: boolean;
@@ -35,24 +37,27 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
     }
 
     return (
-      <div className="min-h-screen bg-[#09090b] text-[#fafafa] flex items-center justify-center p-6">
-        <div className="max-w-lg w-full forge-surface rounded-2xl p-6 space-y-4">
-          <div className="flex items-center gap-3 text-[#fafafa]">
+      <div data-theme="light" className="relative min-h-screen bg-white text-zinc-950 flex items-center justify-center p-6 overflow-hidden">
+        <ForgeBackground activeTool="home" />
+        <div className="relative z-10 max-w-lg w-full forge-surface rounded-2xl p-6 space-y-4">
+          <div className="flex items-center gap-3 text-zinc-950">
             <AlertTriangle className="w-5 h-5 shrink-0" />
-            <h2 className="text-lg font-semibold text-[#fafafa]">Workspace recovery needed</h2>
+            <h2 className="text-lg font-semibold text-zinc-950">Workspace recovery needed</h2>
           </div>
-          <p className="text-sm text-[#a1a1aa] leading-relaxed break-words">{friendlyDetail}</p>
+          <p className="text-sm text-zinc-600 leading-relaxed break-words">{friendlyDetail}</p>
           <div className="flex items-center gap-3 pt-2">
-            <button
-              type="button"
+            <ForgeButton
+              size="md"
+              tint="#09090b"
+              opacity={0.94}
               onClick={() => {
                 this.setState({ hasError: false, message: '' });
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-[#09090b] text-sm font-semibold hover:bg-zinc-200 transition whitespace-nowrap shrink-0"
+              className="text-white text-sm font-semibold whitespace-nowrap shrink-0"
             >
               <RotateCcw className="w-4 h-4" />
               Resume workspace
-            </button>
+            </ForgeButton>
           </div>
         </div>
       </div>

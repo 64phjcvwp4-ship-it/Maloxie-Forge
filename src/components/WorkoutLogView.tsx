@@ -34,6 +34,7 @@ import type {
   WorkoutTemplateItem,
 } from '../types/forge';
 import { EXERCISE_LIBRARY, formatShortDate, getTodayIso } from '../data/seedData';
+import { ForgeButton, ForgeIconButton } from './ForgeButton';
 
 interface WorkoutLogViewProps {
   preferredWeightUnit: 'kg' | 'lbs';
@@ -381,73 +382,74 @@ export function WorkoutLogView({
     : '0';
 
   return (
-    <div className="h-full overflow-y-auto bg-[#0b0b0e] text-[#f3f1ee]">
+    <div data-theme="dark" className="h-full overflow-y-auto bg-transparent text-[#F3F1EE] dark-scheme">
       <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7">
-        {/* Header */}
-        <header className="rounded-2xl bg-[#131318] border border-white/[0.085] p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        {/* Smoked Glass Header */}
+        <header className="rounded-3xl glass-board-workout p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#e89b3c]">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#E89B3C]">
               <Dumbbell className="w-4 h-4" />
               <span>Maloxie Workout Log</span>
               <span aria-hidden="true">·</span>
               <span>{activeDeloadWeek ? 'Deload Week Active' : 'Standard Overload'}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#f3f1ee]">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F3F1EE]">
               Strength &amp; Progressive Overload
             </h1>
-            <p className="text-sm text-[#a39f99] max-w-xl">
+            <p className="text-sm text-[#A39F99] max-w-xl">
               Track working sets, RPE, live rest timers, auto-detected PRs, and Gemini AI Crystal Ball programming.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="px-4 py-2 rounded-xl bg-[#1a1a21] border border-white/[0.08] text-xs">
-              <div className="text-[#a39f99]">Sessions Logged</div>
-              <div className="font-mono-num font-semibold text-base text-[#f3f1ee]">
+            <div className="glass-lift px-4 py-2.5 rounded-2xl bg-white/6 border border-white/14 backdrop-blur-md text-xs">
+              <div className="text-[#A39F99]">Sessions Logged</div>
+              <div className="font-mono-num font-semibold text-base text-[#F3F1EE]">
                 {totalLoggedSessions} · {prTotalCount} PRs
               </div>
             </div>
-            <div className="px-4 py-2 rounded-xl bg-[#1a1a21] border border-white/[0.08] text-xs">
-              <div className="text-[#a39f99]">Last Volume</div>
-              <div className="font-mono-num font-semibold text-base text-[#e89b3c]">
+            <div className="glass-lift px-4 py-2.5 rounded-2xl glass-board-workout-accent text-xs">
+              <div className="text-amber-100/80">Last Volume</div>
+              <div className="font-mono-num font-semibold text-base text-[#F5AD52]">
                 {latestVolumeDisplay} {preferredWeightUnit}
               </div>
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#1a1a21] border border-white/[0.08]">
+            <div className="flex items-center gap-1 p-1 rounded-2xl bg-white/6 border border-white/12 backdrop-blur-md">
               {(['kg', 'lbs'] as const).map((u) => (
-                <button
+                <ForgeButton
                   key={u}
-                  type="button"
+                  size="xs"
+                  radius={12}
+                  tint={preferredWeightUnit === u ? '#E89B3C' : '#1B1B22'}
+                  opacity={preferredWeightUnit === u ? 0.94 : 0.45}
                   onClick={() => onChangeWeightUnit(u)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
-                    preferredWeightUnit === u
-                      ? 'bg-[#e89b3c] text-[#1a0e04]'
-                      : 'text-[#a39f99] hover:text-[#f3f1ee]'
+                  className={`text-xs font-semibold whitespace-nowrap shrink-0 ${
+                    preferredWeightUnit === u ? 'text-[#1A0E04]' : 'text-[#A39F99] hover:text-[#F3F1EE]'
                   }`}
                 >
                   {u.toUpperCase()}
-                </button>
+                </ForgeButton>
               ))}
             </div>
 
-            <button
-              type="button"
+            <ForgeButton
+              size="sm"
+              tint={activeDeloadWeek ? '#0284c7' : '#1B1B22'}
+              opacity={activeDeloadWeek ? 0.85 : 0.85}
               onClick={() => onToggleDeloadWeek(!activeDeloadWeek)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition whitespace-nowrap shrink-0 ${
-                activeDeloadWeek
-                  ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
-                  : 'bg-[#1a1a21] border-white/[0.085] text-[#a39f99] hover:text-[#f3f1ee]'
+              className={`text-xs font-semibold whitespace-nowrap shrink-0 ${
+                activeDeloadWeek ? 'text-white' : 'text-[#A39F99] hover:text-[#F3F1EE]'
               }`}
             >
               {activeDeloadWeek ? 'Deload Mode: ON' : 'Deload Mode: OFF'}
-            </button>
+            </ForgeButton>
           </div>
         </header>
 
         {/* Sub-Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#131318] border border-white/[0.085]">
+          <div className="flex flex-wrap items-center gap-1 p-1.5 rounded-2xl glass-board-workout">
             {(
               [
                 ['logger', 'Active Session'],
@@ -456,66 +458,79 @@ export function WorkoutLogView({
                 ['records', 'PRs & Goals'],
               ] as const
             ).map(([id, label]) => (
-              <button
+              <ForgeButton
                 key={id}
-                type="button"
+                size="sm"
+                radius={12}
+                tint={tab === id ? '#E89B3C' : '#131318'}
+                opacity={tab === id ? 0.94 : 0.45}
                 onClick={() => setTab(id)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
-                  tab === id
-                    ? 'bg-[#e89b3c] text-[#1a0e04]'
-                    : 'text-[#a39f99] hover:text-[#f3f1ee]'
+                className={`text-xs font-semibold whitespace-nowrap shrink-0 ${
+                  tab === id ? 'text-[#1A0E04]' : 'text-[#A39F99] hover:text-[#F3F1EE]'
                 }`}
               >
                 {label}
-              </button>
+              </ForgeButton>
             ))}
           </div>
 
-          {/* Live Rest Timer Pill */}
-          <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#131318] border border-white/[0.085] text-xs">
-            <Clock className="w-3.5 h-3.5 text-[#e89b3c]" />
-            <span className="text-[#a39f99] truncate max-w-[140px]">{restLabel}</span>
-            <span className="font-mono-num font-semibold text-sm text-[#f3f1ee]">
+          {/* Live Rest Timer Glass Bar */}
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl glass-board-workout text-xs">
+            <Clock className="w-3.5 h-3.5 text-[#E89B3C]" />
+            <span className="text-[#A39F99] truncate max-w-[140px]">{restLabel}</span>
+            <span className="font-mono-num font-semibold text-sm text-[#F3F1EE]">
               {restMm}:{restSs}
             </span>
-            <button
-              type="button"
+            <ForgeIconButton
+              iconSize="sm"
+              tint="#1B1B22"
+              opacity={0.85}
               onClick={() => {
                 if (restRemaining === 0) setRestRemaining(90);
                 setRestRunning((r) => !r);
               }}
-              className="p-1 rounded bg-[#1a1a21] hover:bg-white/10 text-[#f3f1ee]"
+              className="text-[#F3F1EE]"
               aria-label={restRunning ? 'Pause rest timer' : 'Start rest timer'}
             >
               {restRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            </button>
-            <button
-              type="button"
+            </ForgeIconButton>
+            <ForgeButton
+              size="xs"
+              tint="#1B1B22"
+              opacity={0.85}
               onClick={() => setRestRemaining((prev) => prev + 30)}
-              className="px-2 py-0.5 rounded bg-[#1a1a21] hover:bg-white/10 font-mono-num text-[#e89b3c]"
+              className="font-mono-num text-[#E89B3C] font-semibold text-xs"
             >
               +30s
-            </button>
-            <button
-              type="button"
+            </ForgeButton>
+            <ForgeIconButton
+              iconSize="sm"
+              tint="#1B1B22"
+              opacity={0.85}
               onClick={() => {
                 setRestRunning(false);
                 setRestRemaining(0);
               }}
-              className="p-1 rounded bg-[#1a1a21] hover:bg-white/10 text-[#a39f99]"
+              className="text-[#A39F99] hover:text-[#F3F1EE]"
               aria-label="Reset rest timer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-            </button>
+            </ForgeIconButton>
           </div>
         </div>
 
         {savedNotice && (
           <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/30 px-4 py-3 text-sm text-emerald-200 flex items-center justify-between gap-3">
             <span>{savedNotice}</span>
-            <button type="button" onClick={() => setTab('history')} className="text-xs font-semibold underline shrink-0">
+            <ForgeButton
+              size="xs"
+              tint="#10b981"
+              opacity={0.28}
+              onClick={() => setTab('history')}
+              className="text-emerald-100 text-xs font-semibold shrink-0"
+            >
               View History
-            </button>
+            </ForgeButton>
           </div>
         )}
 
@@ -524,28 +539,28 @@ export function WorkoutLogView({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-8 space-y-5">
               {/* Session Header Inputs */}
-              <section className="forge-surface rounded-2xl p-5 space-y-4">
+              <section className="rounded-3xl glass-board-workout p-5 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                  <label className="sm:col-span-6 space-y-1 text-xs text-[#a39f99]">
+                  <label className="sm:col-span-6 space-y-1 text-xs text-[#A39F99]">
                     <span>Workout Title</span>
                     <input
                       type="text"
                       value={sessionTitle}
                       maxLength={120}
                       onChange={(e) => setSessionTitle(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-sm text-[#f3f1ee] focus:outline-none focus:border-[#e89b3c]"
+                      className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-sm text-[#F3F1EE] focus:outline-none focus:border-[#E89B3C]"
                     />
                   </label>
-                  <label className="sm:col-span-3 space-y-1 text-xs text-[#a39f99]">
+                  <label className="sm:col-span-3 space-y-1 text-xs text-[#A39F99]">
                     <span>Date</span>
                     <input
                       type="date"
                       value={sessionDate}
                       onChange={(e) => setSessionDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs font-mono-num text-[#f3f1ee]"
+                      className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs font-mono-num text-[#F3F1EE]"
                     />
                   </label>
-                  <label className="sm:col-span-3 space-y-1 text-xs text-[#a39f99]">
+                  <label className="sm:col-span-3 space-y-1 text-xs text-[#A39F99]">
                     <span>Load Template</span>
                     <select
                       value=""
@@ -553,7 +568,7 @@ export function WorkoutLogView({
                         const found = templates.find((t) => t.id === e.target.value);
                         if (found) loadTemplateIntoSession(found);
                       }}
-                      className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs text-[#f3f1ee]"
+                      className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE]"
                     >
                       <option value="">Choose split...</option>
                       {templates.map((t) => (
@@ -566,7 +581,7 @@ export function WorkoutLogView({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                  <label className="space-y-1 text-xs text-[#a39f99]">
+                  <label className="space-y-1 text-xs text-[#A39F99]">
                     <span>Readiness Energy ({energyLevel}/10)</span>
                     <input
                       type="range"
@@ -574,10 +589,10 @@ export function WorkoutLogView({
                       max={10}
                       value={energyLevel}
                       onChange={(e) => setEnergyLevel(Number(e.target.value))}
-                      className="w-full accent-[#e89b3c]"
+                      className="w-full accent-[#E89B3C]"
                     />
                   </label>
-                  <label className="space-y-1 text-xs text-[#a39f99]">
+                  <label className="space-y-1 text-xs text-[#A39F99]">
                     <span>Sleep Hours</span>
                     <input
                       type="number"
@@ -586,10 +601,10 @@ export function WorkoutLogView({
                       step={0.5}
                       value={sleepHours}
                       onChange={(e) => setSleepHours(Number(e.target.value))}
-                      className="w-full px-3 py-1.5 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs font-mono-num text-[#f3f1ee]"
+                      className="w-full px-3 py-1.5 rounded-lg bg-[#1B1B22] border border-white/10 text-xs font-mono-num text-[#F3F1EE]"
                     />
                   </label>
-                  <label className="space-y-1 text-xs text-[#a39f99]">
+                  <label className="space-y-1 text-xs text-[#A39F99]">
                     <span>Mobility / Joint Notes</span>
                     <input
                       type="text"
@@ -597,7 +612,7 @@ export function WorkoutLogView({
                       maxLength={600}
                       onChange={(e) => setInjuryNotes(e.target.value)}
                       placeholder="Optional cue or stiffness note..."
-                      className="w-full px-3 py-1.5 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs text-[#f3f1ee]"
+                      className="w-full px-3 py-1.5 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE] placeholder:text-[#78736D]"
                     />
                   </label>
                 </div>
@@ -609,39 +624,41 @@ export function WorkoutLogView({
                   (p) => p.exerciseName.toLowerCase() === ex.name.toLowerCase(),
                 );
                 return (
-                  <section key={ex.id} className="forge-surface rounded-2xl p-5 space-y-4">
+                  <section key={ex.id} className="rounded-3xl glass-board-workout p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <div className="flex items-center gap-2 text-xs text-[#a39f99]">
+                        <div className="flex items-center gap-2 text-xs text-[#A39F99]">
                           <span>{ex.muscleGroup}</span>
                           <span aria-hidden="true">·</span>
                           <span className="font-mono-num">Rest {ex.restSeconds}s</span>
                           {pr && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="text-[#e89b3c] font-mono-num">
+                              <span className="text-[#E89B3C] font-medium font-mono-num">
                                 PR {toDisplayWeight(pr.bestWeightKg, preferredWeightUnit)} {preferredWeightUnit} ×{' '}
                                 {pr.bestWeightReps} (e1RM {toDisplayWeight(pr.bestEstimated1RMKg, preferredWeightUnit)})
                               </span>
                             </>
                           )}
                         </div>
-                        <h2 className="text-lg font-semibold text-[#f3f1ee] mt-0.5">{ex.name}</h2>
+                        <h2 className="text-lg font-semibold text-[#F3F1EE] mt-0.5">{ex.name}</h2>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <button
-                          type="button"
+                        <ForgeButton
+                          size="xs"
+                          tint="#1B1B22"
+                          opacity={0.85}
                           onClick={() => startRestTimer(ex.restSeconds, ex.name)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs font-medium text-[#e89b3c] hover:bg-white/5 whitespace-nowrap shrink-0"
+                          className="text-xs font-medium text-[#E89B3C] whitespace-nowrap shrink-0"
                         >
                           <Clock className="w-3.5 h-3.5" />
                           Start Rest
-                        </button>
+                        </ForgeButton>
                         <button
                           type="button"
                           onClick={() => setExercises((prev) => prev.filter((item) => item.id !== ex.id))}
-                          className="p-1.5 rounded-lg text-[#a39f99] hover:text-rose-300"
+                          className="p-1.5 rounded-lg text-[#78736D] hover:text-rose-300"
                           aria-label="Remove exercise"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -652,7 +669,7 @@ export function WorkoutLogView({
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs">
                         <thead>
-                          <tr className="text-[#a39f99] border-b border-white/[0.07]">
+                          <tr className="text-[#A39F99] border-b border-white/10">
                             <th className="py-2 pr-2 text-left font-medium">Set</th>
                             <th className="py-2 px-2 text-left font-medium">Weight ({preferredWeightUnit})</th>
                             <th className="py-2 px-2 text-left font-medium">Reps</th>
@@ -661,12 +678,12 @@ export function WorkoutLogView({
                             <th className="py-2 pl-2 text-right font-medium">Done</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/[0.05]">
+                        <tbody className="divide-y divide-white/10">
                           {ex.sets.map((s, idx) => {
                             const e1rm = calcE1RM(s.weightKg, s.reps);
                             return (
-                              <tr key={s.id} className={s.completed ? 'bg-emerald-500/[0.06]' : ''}>
-                                <td className="py-2 pr-2 font-mono-num text-[#a39f99]">{idx + 1}</td>
+                              <tr key={s.id} className={s.completed ? 'bg-emerald-500/10' : ''}>
+                                <td className="py-2 pr-2 font-mono-num text-[#A39F99]">{idx + 1}</td>
                                 <td className="py-2 px-2">
                                   <input
                                     type="number"
@@ -678,7 +695,7 @@ export function WorkoutLogView({
                                         weightKg: fromDisplayWeight(Number(e.target.value) || 0, preferredWeightUnit),
                                       })
                                     }
-                                    className="w-20 px-2.5 py-1.5 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                                    className="w-20 px-2.5 py-1.5 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
                                   />
                                 </td>
                                 <td className="py-2 px-2">
@@ -690,7 +707,7 @@ export function WorkoutLogView({
                                     onChange={(e) =>
                                       updateSet(ex.id, s.id, { reps: Number(e.target.value) || 0 })
                                     }
-                                    className="w-16 px-2.5 py-1.5 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                                    className="w-16 px-2.5 py-1.5 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
                                   />
                                 </td>
                                 <td className="py-2 px-2">
@@ -703,10 +720,10 @@ export function WorkoutLogView({
                                     onChange={(e) =>
                                       updateSet(ex.id, s.id, { rpe: Number(e.target.value) || 8 })
                                     }
-                                    className="w-16 px-2.5 py-1.5 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                                    className="w-16 px-2.5 py-1.5 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
                                   />
                                 </td>
-                                <td className="py-2 px-2 text-right font-mono-num text-[#a39f99]">
+                                <td className="py-2 px-2 text-right font-mono-num text-[#A39F99]">
                                   {toDisplayWeight(e1rm, preferredWeightUnit)}
                                 </td>
                                 <td className="py-2 pl-2 text-right">
@@ -721,7 +738,7 @@ export function WorkoutLogView({
                                       className={`w-7 h-7 rounded-lg border flex items-center justify-center transition ${
                                         s.completed
                                           ? 'bg-emerald-500 border-emerald-500 text-[#051a10]'
-                                          : 'border-white/20 text-[#a39f99] hover:border-white/40'
+                                          : 'border-white/20 text-[#A39F99] hover:border-white/40'
                                       }`}
                                       aria-label="Mark set complete"
                                     >
@@ -739,7 +756,7 @@ export function WorkoutLogView({
                                             ),
                                           )
                                         }
-                                        className="p-1 text-[#a39f99]/60 hover:text-rose-300"
+                                        className="p-1 text-[#78736D] hover:text-rose-300"
                                         aria-label="Remove set"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -754,8 +771,10 @@ export function WorkoutLogView({
                       </table>
                     </div>
 
-                    <button
-                      type="button"
+                    <ForgeButton
+                      size="xs"
+                      tint="#1B1B22"
+                      opacity={0.85}
                       onClick={() => {
                         const lastSet = ex.sets[ex.sets.length - 1];
                         setExercises((prev) =>
@@ -778,21 +797,21 @@ export function WorkoutLogView({
                           ),
                         );
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#e89b3c] hover:brightness-110"
+                      className="text-xs font-semibold text-[#E89B3C] hover:text-[#F5AD52]"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Add Set
-                    </button>
+                    </ForgeButton>
                   </section>
                 );
               })}
 
               {/* Add Exercise Bar */}
-              <section className="forge-surface rounded-2xl p-4 flex flex-wrap items-center gap-2.5">
+              <section className="rounded-3xl glass-board-workout p-4 flex flex-wrap items-center gap-2.5">
                 <select
                   value={newExName}
                   onChange={(e) => setNewExName(e.target.value)}
-                  className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs text-[#f3f1ee]"
+                  className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE]"
                 >
                   {EXERCISE_LIBRARY.map((lib) => (
                     <option key={lib.name} value={lib.name}>
@@ -805,12 +824,12 @@ export function WorkoutLogView({
                   value={customExName}
                   onChange={(e) => setCustomExName(e.target.value)}
                   placeholder="Or custom exercise..."
-                  className="flex-1 min-w-[160px] px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs text-[#f3f1ee]"
+                  className="flex-1 min-w-[160px] px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE] placeholder:text-[#78736D]"
                 />
                 <select
                   value={newExMuscle}
                   onChange={(e) => setNewExMuscle(e.target.value as MuscleGroup)}
-                  className="px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs text-[#f3f1ee]"
+                  className="px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE]"
                 >
                   {MUSCLE_GROUPS.map((mg) => (
                     <option key={mg} value={mg}>
@@ -818,47 +837,52 @@ export function WorkoutLogView({
                     </option>
                   ))}
                 </select>
-                <button
-                  type="button"
+                <ForgeButton
+                  size="sm"
+                  tint="#E89B3C"
+                  opacity={0.94}
                   onClick={handleAddExercise}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1a1a21] border border-white/15 text-xs font-semibold text-[#f3f1ee] hover:bg-white/10 whitespace-nowrap shrink-0"
+                  className="text-[#1A0E04] text-xs font-semibold whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Exercise
-                </button>
+                </ForgeButton>
               </section>
             </div>
 
             {/* Right Sidebar: Warmup + Summary + Save */}
             <div className="lg:col-span-4 space-y-5">
-              <section className="forge-surface rounded-2xl p-5 space-y-4">
-                <h2 className="text-base font-semibold text-[#f3f1ee]">Session Summary</h2>
+              <section className="rounded-3xl glass-board-workout p-5 space-y-4">
+                <h2 className="text-base font-semibold text-[#F3F1EE]">Session Summary</h2>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl bg-[#1a1a21]">
-                    <div className="text-xs text-[#a39f99]">Completed Sets</div>
-                    <div className="font-mono-num text-xl font-semibold text-[#f3f1ee] mt-0.5">
+                  <div className="p-3 rounded-2xl bg-white/6 border border-white/12 backdrop-blur-md">
+                    <div className="text-xs text-[#A39F99]">Completed Sets</div>
+                    <div className="font-mono-num text-xl font-semibold text-[#F3F1EE] mt-0.5">
                       {liveMetrics.totalSets}
                     </div>
                   </div>
-                  <div className="p-3 rounded-xl bg-[#1a1a21]">
-                    <div className="text-xs text-[#a39f99]">Checked Volume</div>
-                    <div className="font-mono-num text-xl font-semibold text-[#e89b3c] mt-0.5">
+                  <div className="p-3 rounded-2xl bg-white/6 border border-white/12 backdrop-blur-md">
+                    <div className="text-xs text-[#A39F99]">Checked Volume</div>
+                    <div className="font-mono-num text-xl font-semibold text-[#E89B3C] mt-0.5">
                       {Math.round(toDisplayWeight(liveMetrics.totalVolumeKg, preferredWeightUnit)).toLocaleString()}{' '}
                       {preferredWeightUnit}
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
+                <ForgeButton
+                  size="md"
+                  fullWidth
+                  tint="#E89B3C"
+                  opacity={0.94}
                   onClick={handleFinishSession}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-br from-[#ff8a3d] to-[#ffb454] text-[#1a0e04] font-semibold text-sm hover:brightness-105 transition"
+                  className="text-[#1A0E04] font-semibold text-sm"
                 >
                   Save Workout &amp; Update PRs
-                </button>
+                </ForgeButton>
               </section>
 
-              <section className="forge-surface rounded-2xl p-5 space-y-3">
-                <h2 className="text-base font-semibold text-[#f3f1ee]">Warm-Up &amp; Prep Checklist</h2>
+              <section className="rounded-3xl glass-board-workout p-5 space-y-3">
+                <h2 className="text-base font-semibold text-[#F3F1EE]">Warm-Up &amp; Prep Checklist</h2>
                 <div className="space-y-2">
                   {DEFAULT_WARMUPS.map((item) => {
                     const checked = checkedWarmups.includes(item);
@@ -871,32 +895,32 @@ export function WorkoutLogView({
                             checked ? prev.filter((i) => i !== item) : [...prev, item],
                           )
                         }
-                        className="w-full p-2.5 rounded-xl bg-[#1a1a21] flex items-center gap-3 text-left text-xs"
+                        className="w-full p-2.5 rounded-2xl bg-white/6 border border-white/12 backdrop-blur-md flex items-center gap-3 text-left text-xs"
                       >
                         <span
                           className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
-                            checked ? 'bg-[#e89b3c] border-[#e89b3c] text-[#1a0e04]' : 'border-white/25'
+                            checked ? 'bg-[#E89B3C] border-[#E89B3C] text-[#1A0E04]' : 'border-white/25'
                           }`}
                         >
                           {checked && <Check className="w-3 h-3" />}
                         </span>
-                        <span className={checked ? 'line-through text-[#a39f99]' : 'text-[#f3f1ee]'}>{item}</span>
+                        <span className={checked ? 'line-through text-[#78736D]' : 'text-[#F3F1EE]'}>{item}</span>
                       </button>
                     );
                   })}
                 </div>
               </section>
 
-              <section className="forge-surface rounded-2xl p-5 space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#e89b3c]">
+              <section className="rounded-3xl glass-board-workout p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#E89B3C]">
                   <Activity className="w-4 h-4" />
                   <span>Top Active PRs</span>
                 </div>
-                <div className="divide-y divide-white/[0.06] text-xs">
+                <div className="divide-y divide-white/10 text-xs">
                   {personalRecords.slice(0, 4).map((pr) => (
                     <div key={pr.id} className="py-2 flex items-center justify-between gap-2">
-                      <span className="text-[#f3f1ee] truncate">{pr.exerciseName}</span>
-                      <span className="font-mono-num text-[#e89b3c] shrink-0">
+                      <span className="text-[#F3F1EE] truncate">{pr.exerciseName}</span>
+                      <span className="font-mono-num text-[#E89B3C] font-medium shrink-0">
                         {toDisplayWeight(pr.bestWeightKg, preferredWeightUnit)} {preferredWeightUnit} × {pr.bestWeightReps}
                       </span>
                     </div>
@@ -910,25 +934,25 @@ export function WorkoutLogView({
         {/* TAB 2: HISTORY & VOLUME */}
         {tab === 'history' && (
           <div className="space-y-6">
-            <section className="forge-surface rounded-2xl p-5 space-y-4">
+            <section className="rounded-3xl glass-board-workout p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold text-[#f3f1ee]">
+                <h2 className="text-lg font-semibold text-[#F3F1EE]">
                   Session Volume Trend ({preferredWeightUnit})
                 </h2>
-                <span className="text-xs text-[#a39f99] font-mono-num">Last {weeklyVolumeChart.length} workouts</span>
+                <span className="text-xs text-[#A39F99] font-mono-num">Last {weeklyVolumeChart.length} workouts</span>
               </div>
               {weeklyVolumeChart.length === 0 ? (
-                <p className="py-10 text-center text-sm text-[#a39f99]">Log a workout to view volume analytics.</p>
+                <p className="py-10 text-center text-sm text-[#A39F99]">Log a workout to view volume analytics.</p>
               ) : (
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={weeklyVolumeChart}>
-                      <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                      <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                       <XAxis dataKey="date" stroke="#a39f99" fontSize={12} />
                       <YAxis stroke="#a39f99" fontSize={12} />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: '#1a1a21',
+                          backgroundColor: '#1b1b22',
                           border: '1px solid rgba(255,255,255,0.12)',
                           borderRadius: '12px',
                           color: '#f3f1ee',
@@ -944,29 +968,29 @@ export function WorkoutLogView({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {workouts.map((w) => (
-                <article key={w.id} className="forge-surface rounded-2xl p-5 space-y-3">
+                <article key={w.id} className="rounded-3xl glass-board-workout p-5 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <div className="text-xs text-[#a39f99] flex items-center gap-2">
+                      <div className="text-xs text-[#A39F99] flex items-center gap-2">
                         <span className="font-mono-num">{formatShortDate(w.date)}</span>
                         <span aria-hidden="true">·</span>
                         <span>{w.isDeload ? 'Deload' : 'Overload'}</span>
                         <span aria-hidden="true">·</span>
                         <span>Energy {w.energyLevel}/10</span>
                       </div>
-                      <h3 className="text-base font-semibold text-[#f3f1ee] mt-0.5">{w.title}</h3>
+                      <h3 className="text-base font-semibold text-[#F3F1EE] mt-0.5">{w.title}</h3>
                     </div>
                     <button
                       type="button"
                       onClick={() => onDeleteWorkout(w.id)}
                       aria-label="Delete workout log"
-                      className="p-1.5 text-[#a39f99] hover:text-rose-300"
+                      className="p-1.5 text-[#78736D] hover:text-rose-300"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-4 text-xs font-mono-num text-[#e89b3c]">
+                  <div className="flex items-center gap-4 text-xs font-mono-num text-[#E89B3C] font-medium">
                     <span>
                       {Math.round(toDisplayWeight(w.totalVolumeKg, preferredWeightUnit)).toLocaleString()}{' '}
                       {preferredWeightUnit}
@@ -975,7 +999,7 @@ export function WorkoutLogView({
                     <span>{w.sleepHours}h sleep</span>
                   </div>
 
-                  <div className="divide-y divide-white/[0.06] text-xs">
+                  <div className="divide-y divide-white/10 text-xs">
                     {w.exercises.map((ex) => {
                       const topSet = ex.sets.reduce(
                         (best, cur) => (cur.weightKg > best.weightKg ? cur : best),
@@ -983,8 +1007,8 @@ export function WorkoutLogView({
                       );
                       return (
                         <div key={ex.id} className="py-2 flex items-center justify-between gap-2">
-                          <span className="text-[#f3f1ee] truncate">{ex.name}</span>
-                          <span className="font-mono-num text-[#a39f99] shrink-0">
+                          <span className="text-[#F3F1EE] truncate">{ex.name}</span>
+                          <span className="font-mono-num text-[#A39F99] shrink-0">
                             {ex.sets.length} sets · top{' '}
                             {topSet ? `${toDisplayWeight(topSet.weightKg, preferredWeightUnit)} × ${topSet.reps}` : '—'}
                           </span>
@@ -1002,38 +1026,40 @@ export function WorkoutLogView({
         {tab === 'templates' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 space-y-5">
-              <section className="forge-surface rounded-2xl p-5 space-y-4">
-                <h2 className="text-lg font-semibold text-[#f3f1ee]">Saved Split Templates</h2>
+              <section className="rounded-3xl glass-board-workout p-5 space-y-4">
+                <h2 className="text-lg font-semibold text-[#F3F1EE]">Saved Split Templates</h2>
                 <div className="space-y-3">
                   {templates.map((tpl) => (
-                    <div key={tpl.id} className="p-4 rounded-xl bg-[#1a1a21] border border-white/[0.07] space-y-3">
+                    <div key={tpl.id} className="p-4 rounded-2xl bg-white/6 border border-white/12 backdrop-blur-md space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <div className="text-xs text-[#a39f99]">
+                          <div className="text-xs text-[#A39F99]">
                             {tpl.splitType} · {tpl.source === 'ai' ? 'AI Coach' : tpl.source}
                           </div>
-                          <h3 className="text-base font-semibold text-[#f3f1ee]">{tpl.name}</h3>
-                          {tpl.description && <p className="text-xs text-[#a39f99] mt-1">{tpl.description}</p>}
+                          <h3 className="text-base font-semibold text-[#F3F1EE]">{tpl.name}</h3>
+                          {tpl.description && <p className="text-xs text-[#A39F99] mt-1">{tpl.description}</p>}
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
+                          <ForgeButton
+                            size="xs"
+                            tint="#E89B3C"
+                            opacity={0.94}
                             onClick={() => loadTemplateIntoSession(tpl)}
-                            className="px-3 py-1.5 rounded-lg bg-[#e89b3c] text-[#1a0e04] text-xs font-semibold whitespace-nowrap shrink-0"
+                            className="text-[#1A0E04] text-xs font-semibold whitespace-nowrap shrink-0"
                           >
                             Start Workout
-                          </button>
+                          </ForgeButton>
                           <button
                             type="button"
                             onClick={() => onDeleteTemplate(tpl.id)}
-                            className="p-1.5 text-[#a39f99] hover:text-rose-300"
+                            className="p-1.5 text-[#78736D] hover:text-rose-300"
                             aria-label="Delete template"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
-                      <div className="text-xs text-[#a39f99] flex flex-wrap gap-x-4 gap-y-1 font-mono-num">
+                      <div className="text-xs text-[#A39F99] flex flex-wrap gap-x-4 gap-y-1 font-mono-num">
                         {tpl.exercises.map((e, i) => (
                           <span key={i}>
                             {e.name} ({e.targetSets}×{e.targetReps})
@@ -1066,9 +1092,9 @@ export function WorkoutLogView({
                   setTplName('');
                   setTplDesc('');
                 }}
-                className="forge-surface rounded-2xl p-5 space-y-3"
+                className="rounded-3xl glass-board-workout p-5 space-y-3"
               >
-                <h3 className="text-base font-semibold text-[#f3f1ee]">Save Current Session as Template</h3>
+                <h3 className="text-base font-semibold text-[#F3F1EE]">Save Current Session as Template</h3>
                 <div className="flex flex-wrap gap-2">
                   <input
                     type="text"
@@ -1076,12 +1102,12 @@ export function WorkoutLogView({
                     maxLength={100}
                     onChange={(e) => setTplName(e.target.value)}
                     placeholder="Template name (e.g. Upper Body Power)..."
-                    className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs text-[#f3f1ee]"
+                    className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE] placeholder:text-[#78736D]"
                   />
                   <select
                     value={tplSplit}
                     onChange={(e) => setTplSplit(e.target.value as WorkoutTemplateItem['splitType'])}
-                    className="px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs text-[#f3f1ee]"
+                    className="px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE]"
                   >
                     {(['Push', 'Pull', 'Legs', 'Full Body', 'Upper', 'Lower', 'Custom'] as const).map((s) => (
                       <option key={s} value={s}>
@@ -1089,12 +1115,15 @@ export function WorkoutLogView({
                       </option>
                     ))}
                   </select>
-                  <button
+                  <ForgeButton
                     type="submit"
-                    className="px-4 py-2 rounded-lg bg-[#e89b3c] text-[#1a0e04] text-xs font-semibold whitespace-nowrap shrink-0"
+                    size="sm"
+                    tint="#E89B3C"
+                    opacity={0.94}
+                    className="text-[#1A0E04] text-xs font-semibold whitespace-nowrap shrink-0"
                   >
                     Save Template
-                  </button>
+                  </ForgeButton>
                 </div>
                 <input
                   type="text"
@@ -1102,37 +1131,37 @@ export function WorkoutLogView({
                   maxLength={300}
                   onChange={(e) => setTplDesc(e.target.value)}
                   placeholder="Optional focus description..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-xs text-[#f3f1ee]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE] placeholder:text-[#78736D]"
                 />
               </form>
             </div>
 
             {/* AI Crystal Ball Coach */}
-            <section className="lg:col-span-5 forge-surface rounded-2xl p-5 space-y-4 h-fit">
-              <div className="flex items-center gap-2 text-[#e89b3c] font-semibold text-sm">
+            <section className="lg:col-span-5 rounded-3xl glass-board-workout p-5 space-y-4 h-fit">
+              <div className="flex items-center gap-2 text-[#E89B3C] font-semibold text-sm">
                 <Sparkles className="w-4 h-4" />
                 <span>Crystal Ball AI Workout Coach</span>
               </div>
               <div className="space-y-2.5 text-xs">
-                <label className="block space-y-1 text-[#a39f99]">
+                <label className="block space-y-1 text-[#A39F99]">
                   <span>Training Goal</span>
                   <input
                     type="text"
                     value={aiGoal}
                     onChange={(e) => setAiGoal(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
                   />
                 </label>
-                <label className="block space-y-1 text-[#a39f99]">
+                <label className="block space-y-1 text-[#A39F99]">
                   <span>Available Equipment</span>
                   <input
                     type="text"
                     value={aiEquipment}
                     onChange={(e) => setAiEquipment(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
                   />
                 </label>
-                <label className="block space-y-1 text-[#a39f99]">
+                <label className="block space-y-1 text-[#A39F99]">
                   <span>Days per Week</span>
                   <input
                     type="number"
@@ -1140,43 +1169,49 @@ export function WorkoutLogView({
                     max={7}
                     value={aiDaysPerWeek}
                     onChange={(e) => setAiDaysPerWeek(Number(e.target.value))}
-                    className="w-24 px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                    className="w-24 px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
                   />
                 </label>
-                <button
-                  type="button"
+                <ForgeButton
+                  size="md"
+                  fullWidth
                   disabled={aiLoading}
+                  tint="#E89B3C"
+                  opacity={0.94}
                   onClick={handleAskAiCoach}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-br from-[#ff8a3d] to-[#ffb454] text-[#1a0e04] font-semibold text-xs hover:brightness-105 disabled:opacity-50"
+                  className="text-[#1A0E04] font-semibold text-xs"
                 >
                   {aiLoading ? 'Building program...' : 'Generate AI Workout Template'}
-                </button>
+                </ForgeButton>
               </div>
 
-              {aiError && <p className="text-xs text-rose-300">{aiError}</p>}
+              {aiError && <p className="text-xs text-rose-300 font-medium">{aiError}</p>}
 
               {aiResult && (
-                <div className="pt-3 border-t border-white/[0.08] space-y-3">
+                <div className="pt-3 border-t border-white/10 space-y-3">
                   <div>
-                    <div className="text-xs text-[#e89b3c]">{aiResult.splitType}</div>
-                    <h3 className="text-base font-semibold text-[#f3f1ee]">{aiResult.templateName}</h3>
-                    <p className="text-xs text-[#a39f99] mt-1 leading-relaxed">{aiResult.coachNote}</p>
+                    <div className="text-xs text-[#E89B3C] font-medium">{aiResult.splitType}</div>
+                    <h3 className="text-base font-semibold text-[#F3F1EE]">{aiResult.templateName}</h3>
+                    <p className="text-xs text-[#A39F99] mt-1 leading-relaxed">{aiResult.coachNote}</p>
                   </div>
                   <div className="space-y-2">
                     {aiResult.exercises?.map((ex, i) => (
-                      <div key={i} className="p-2.5 rounded-xl bg-[#1a1a21] text-xs space-y-0.5">
-                        <div className="flex justify-between font-medium text-[#f3f1ee]">
+                      <div key={i} className="p-2.5 rounded-2xl bg-white/6 border border-white/12 backdrop-blur-md text-xs space-y-0.5">
+                        <div className="flex justify-between font-medium text-[#F3F1EE]">
                           <span>{ex.name}</span>
-                          <span className="font-mono-num text-[#e89b3c]">
+                          <span className="font-mono-num text-[#E89B3C]">
                             {ex.targetSets}×{ex.targetReps} · RPE {ex.targetRpe}
                           </span>
                         </div>
-                        <div className="text-[#a39f99]">{ex.cue}</div>
+                        <div className="text-[#A39F99]">{ex.cue}</div>
                       </div>
                     ))}
                   </div>
-                  <button
-                    type="button"
+                  <ForgeButton
+                    size="sm"
+                    fullWidth
+                    tint="#2A2012"
+                    opacity={0.9}
                     onClick={() => {
                       const validSplit = (
                         ['Push', 'Pull', 'Legs', 'Full Body', 'Upper', 'Lower', 'Custom'].includes(aiResult.splitType)
@@ -1202,10 +1237,10 @@ export function WorkoutLogView({
                       onSaveTemplate(tpl);
                       loadTemplateIntoSession(tpl);
                     }}
-                    className="w-full py-2 rounded-xl bg-[#1a1a21] border border-[#e89b3c]/40 text-[#e89b3c] text-xs font-semibold hover:bg-[#e89b3c] hover:text-[#1a0e04] transition"
+                    className="text-[#F5AD52] text-xs font-semibold"
                   >
                     Save &amp; Launch in Logger
-                  </button>
+                  </ForgeButton>
                 </div>
               )}
             </section>
@@ -1215,15 +1250,15 @@ export function WorkoutLogView({
         {/* TAB 4: PERSONAL RECORDS & GOALS */}
         {tab === 'records' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-7 forge-surface rounded-2xl p-5 space-y-4">
+            <section className="lg:col-span-7 rounded-3xl glass-board-workout p-5 space-y-4">
               <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-[#e89b3c]" />
-                <h2 className="text-lg font-semibold text-[#f3f1ee]">Personal Record Ledger</h2>
+                <Trophy className="w-5 h-5 text-[#E89B3C]" />
+                <h2 className="text-lg font-semibold text-[#F3F1EE]">Personal Record Ledger</h2>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-[#a39f99] border-b border-white/[0.08]">
+                    <tr className="text-[#A39F99] border-b border-white/10">
                       <th className="py-2 pr-3 text-left">Exercise</th>
                       <th className="py-2 px-2 text-left">Muscle</th>
                       <th className="py-2 px-2 text-right">Best Set</th>
@@ -1231,18 +1266,18 @@ export function WorkoutLogView({
                       <th className="py-2 pl-2 text-right">Date</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-white/10">
                     {personalRecords.map((pr) => (
                       <tr key={pr.id}>
-                        <td className="py-2.5 pr-3 font-medium text-[#f3f1ee]">{pr.exerciseName}</td>
-                        <td className="py-2.5 px-2 text-[#a39f99]">{pr.muscleGroup}</td>
-                        <td className="py-2.5 px-2 text-right font-mono-num text-[#f3f1ee]">
+                        <td className="py-2.5 pr-3 font-medium text-[#F3F1EE]">{pr.exerciseName}</td>
+                        <td className="py-2.5 px-2 text-[#A39F99]">{pr.muscleGroup}</td>
+                        <td className="py-2.5 px-2 text-right font-mono-num text-[#F3F1EE]">
                           {toDisplayWeight(pr.bestWeightKg, preferredWeightUnit)} {preferredWeightUnit} × {pr.bestWeightReps}
                         </td>
-                        <td className="py-2.5 px-2 text-right font-mono-num font-semibold text-[#e89b3c]">
+                        <td className="py-2.5 px-2 text-right font-mono-num font-semibold text-[#E89B3C]">
                           {toDisplayWeight(pr.bestEstimated1RMKg, preferredWeightUnit)} {preferredWeightUnit}
                         </td>
-                        <td className="py-2.5 pl-2 text-right font-mono-num text-[#a39f99]">
+                        <td className="py-2.5 pl-2 text-right font-mono-num text-[#A39F99]">
                           {formatShortDate(pr.achievedAt)}
                         </td>
                       </tr>
@@ -1252,10 +1287,10 @@ export function WorkoutLogView({
               </div>
             </section>
 
-            <section className="lg:col-span-5 forge-surface rounded-2xl p-5 space-y-4">
+            <section className="lg:col-span-5 rounded-3xl glass-board-workout p-5 space-y-4">
               <div className="flex items-center gap-2">
-                <Target className="w-5 h-5 text-[#e89b3c]" />
-                <h2 className="text-lg font-semibold text-[#f3f1ee]">Strength Milestones</h2>
+                <Target className="w-5 h-5 text-[#E89B3C]" />
+                <h2 className="text-lg font-semibold text-[#F3F1EE]">Strength Milestones</h2>
               </div>
 
               <form
@@ -1282,13 +1317,13 @@ export function WorkoutLogView({
                   maxLength={120}
                   onChange={(e) => setGoalTitle(e.target.value)}
                   placeholder="Milestone title (e.g. 120 kg Squat for 5)..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE] placeholder:text-[#78736D]"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={goalExercise}
                     onChange={(e) => setGoalExercise(e.target.value)}
-                    className="px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
                   >
                     {EXERCISE_LIBRARY.map((ex) => (
                       <option key={ex.name} value={ex.name}>
@@ -1299,7 +1334,7 @@ export function WorkoutLogView({
                   <select
                     value={goalMetric}
                     onChange={(e) => setGoalMetric(e.target.value as TrainingGoalItem['metricType'])}
-                    className="px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] text-[#f3f1ee]"
+                    className="px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
                   >
                     <option value="weight">Working Weight</option>
                     <option value="e1rm">Estimated 1RM</option>
@@ -1312,49 +1347,55 @@ export function WorkoutLogView({
                     value={goalStart}
                     onChange={(e) => setGoalStart(e.target.value)}
                     placeholder={`Start (${preferredWeightUnit})`}
-                    className="px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                    className="px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
                   />
                   <input
                     type="number"
                     value={goalTarget}
                     onChange={(e) => setGoalTarget(e.target.value)}
                     placeholder={`Target (${preferredWeightUnit})`}
-                    className="px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                    className="px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
                   />
                   <input
                     type="date"
                     value={goalDate}
                     onChange={(e) => setGoalDate(e.target.value)}
-                    className="px-2.5 py-2 rounded-lg bg-[#1a1a21] border border-white/[0.08] font-mono-num text-[#f3f1ee]"
+                    className="px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
                   />
                 </div>
-                <button
+                <ForgeButton
                   type="submit"
-                  className="w-full py-2 rounded-xl bg-[#e89b3c] text-[#1a0e04] font-semibold whitespace-nowrap shrink-0"
+                  size="md"
+                  fullWidth
+                  tint="#E89B3C"
+                  opacity={0.94}
+                  className="text-[#1A0E04] font-semibold whitespace-nowrap shrink-0"
                 >
                   Add Strength Goal
-                </button>
+                </ForgeButton>
               </form>
 
               <div className="space-y-2.5">
                 {trainingGoals.map((g) => (
-                  <div key={g.id} className="p-3.5 rounded-xl bg-[#1a1a21] border border-white/[0.07] space-y-2">
+                  <div key={g.id} className="p-3.5 rounded-2xl bg-white/6 border border-white/12 backdrop-blur-md space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="text-xs text-[#a39f99]">
+                        <div className="text-xs text-[#A39F99]">
                           {g.exerciseName} · Target {formatShortDate(g.targetDate)}
                         </div>
-                        <div className="text-sm font-semibold text-[#f3f1ee]">{g.title}</div>
+                        <div className="text-sm font-semibold text-[#F3F1EE]">{g.title}</div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {g.status === 'active' ? (
-                          <button
-                            type="button"
+                          <ForgeButton
+                            size="xs"
+                            tint="#10b981"
+                            opacity={0.25}
                             onClick={() => onAchieveGoal(g.id)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold"
+                            className="text-emerald-200 text-[11px] font-semibold"
                           >
                             Mark Achieved
-                          </button>
+                          </ForgeButton>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-emerald-300 text-xs font-medium">
                             <Award className="w-3.5 h-3.5" />
@@ -1364,14 +1405,14 @@ export function WorkoutLogView({
                         <button
                           type="button"
                           onClick={() => onDeleteGoal(g.id)}
-                          className="p-1 text-[#a39f99] hover:text-rose-300"
+                          className="p-1 text-[#78736D] hover:text-rose-300"
                           aria-label="Delete goal"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
-                    <div className="text-xs font-mono-num text-[#e89b3c]">
+                    <div className="text-xs font-mono-num text-[#E89B3C] font-medium">
                       {toDisplayWeight(g.startValue, preferredWeightUnit)} →{' '}
                       {toDisplayWeight(g.targetValue, preferredWeightUnit)} {preferredWeightUnit}
                     </div>

@@ -1,11 +1,12 @@
 import {
   ArrowRight,
   BookOpen,
+  Calendar,
   CheckCircle2,
   Dumbbell,
   Flame,
   Scale,
-  Sparkles,
+  TrendingUp,
   Utensils,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -19,6 +20,7 @@ import type {
   WorkoutLogItem,
 } from '../types/forge';
 import { BUILT_IN_RECIPES, getTodayIso } from '../data/seedData';
+import { ForgeButton } from './ForgeButton';
 
 interface ForgeHomeProps {
   user: User | null;
@@ -46,6 +48,10 @@ export function ForgeHome({
   habits,
 }: ForgeHomeProps) {
   const today = getTodayIso();
+  const now = new Date(`${today}T12:00:00`);
+  const dayNumber = String(now.getDate()).padStart(2, '0');
+  const weekdayLabel = now.toLocaleDateString('en-US', { weekday: 'long' });
+  const monthLabel = now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 
   // Compute live cross-app summary metrics
   const todayStudyMinutes = studyState.sessions
@@ -73,6 +79,18 @@ export function ForgeHome({
   const habitsDoneToday = habits.filter((h) => h.completedToday).length;
   const topStreak = habits.reduce((max, h) => Math.max(max, h.streak), 0);
 
+  // Live daily momentum ring percentage across study goal, habits, and meals
+  const studyRatio = Math.min(1, todayStudyMinutes / Math.max(30, studyState.dailyStudyGoalHours * 60));
+  const habitRatio = habits.length > 0 ? habitsDoneToday / habits.length : 0;
+  const mealRatio = Math.min(1, todayKcal / Math.max(500, mealState.targets.calories));
+  const dailyMomentumPct = Math.round(((studyRatio + habitRatio + mealRatio) / 3) * 100);
+  const ringRadius = 48;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - dailyMomentumPct / 100);
+
+  const todayBlocks = studyState.timeBlocks.filter((b) => b.date === today).slice(0, 3);
+  const openTasksPreview = studyState.tasks.filter((t) => !t.completed).slice(0, 3);
+
   const modules: {
     id: Exclude<ToolId, 'home'>;
     title: string;
@@ -85,10 +103,10 @@ export function ForgeHome({
     {
       id: 'planner',
       title: 'Study Planner',
-      kicker: 'Monochrome Academic Studio',
+      kicker: 'Academic Studio',
       description:
         'Time-blocked daily schedules, Pomodoro focus sessions, weighted grade ledger, exams, and printable sheets.',
-      metricLabel: 'Today focus / open tasks',
+      metricLabel: 'Today focus · open tasks',
       metricValue: `${(todayStudyMinutes / 60).toFixed(1)}h · ${openTasksCount} tasks`,
       icon: BookOpen,
     },
@@ -98,7 +116,7 @@ export function ForgeHome({
       kicker: 'Culinary & Macro Kitchen',
       description:
         'Multi-week meal calendar, curated recipe library, household-scaled grocery list, macro targets, and prep workflow.',
-      metricLabel: 'Planned today / target',
+      metricLabel: 'Planned today · target',
       metricValue: `${todayKcal} / ${mealState.targets.calories} kcal`,
       icon: Utensils,
     },
@@ -139,90 +157,273 @@ export function ForgeHome({
   ];
 
   return (
-    <div className="h-full overflow-y-auto px-5 py-8 sm:px-10 sm:py-11 bg-[#09090b] text-[#fafafa]">
-      <div className="max-w-6xl mx-auto space-y-9">
-        {/* Hero */}
-        <section className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 pb-7 border-b border-white/[0.11]">
-          <div className="max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#d4d4d8]">
-              <Sparkles className="w-3.5 h-3.5 text-white" />
-              <span>Unified Personal Operating System</span>
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
-              {user ? `Welcome back, ${user.displayName?.split(' ')[0] || 'Maker'}.` : 'All five Maloxie workspaces, forged under one roof.'}
+    <div data-theme="light" className="h-full overflow-y-auto px-5 py-7 sm:px-9 sm:py-9 bg-transparent text-zinc-950">
+      <div className="max-w-6xl mx-auto space-y-6">
+        {/* Top Greeting Bar */}
+        <header className="glass-board rounded-3xl px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950">
+              {user
+                ? `Welcome back, ${user.displayName?.split(' ')[0] || 'Maker'}`
+                : 'Maloxie Forge Overview'}
             </h1>
-            <p className="text-sm sm:text-base text-[#a1a1aa] leading-relaxed">
-              Study, nutrition, strength training, body metrics, and daily habits share one sign-in, live cloud sync, and Gemini-powered planning across your entire day.
+            <p className="text-sm text-zinc-600">
+              Study, nutrition, strength, body composition, and daily rituals synced in one glass workspace.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             {user ? (
-              <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#111113] border border-white/[0.14] text-sm">
-                <CheckCircle2 className="w-4 h-4 text-white shrink-0" />
-                <span className="text-white font-medium">Cloud Sync Active</span>
-                <span className="text-[#a1a1aa]">·</span>
-                <span className="text-[#a1a1aa] truncate max-w-[180px]">{user.email}</span>
+              <div className="glass-board-inset flex items-center gap-2.5 px-4 py-2 rounded-2xl text-xs">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span className="text-zinc-950 font-semibold">Cloud Sync Active</span>
+                <span className="text-zinc-400">·</span>
+                <span className="text-zinc-600 truncate max-w-[180px]">{user.email}</span>
               </div>
             ) : (
-              <button
-                type="button"
+              <ForgeButton
+                size="md"
                 disabled={authLoading}
+                tint="#09090b"
+                opacity={0.94}
                 onClick={onSignIn}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#09090b] font-semibold text-sm hover:bg-zinc-200 transition whitespace-nowrap shrink-0"
+                className="text-white font-semibold text-xs whitespace-nowrap shrink-0"
               >
-                <span>Sign in once with Google</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+                <span>Sign in with Google</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </ForgeButton>
             )}
           </div>
+        </header>
+
+        {/* Hero Bento Row: Monochrome Glass Momentum Spotlight + Today Agenda Glass Board */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-8 glass-board-home-accent rounded-3xl p-6 sm:p-7 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+            <div className="space-y-4 flex-1 min-w-0">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-xs text-zinc-200 font-medium">
+                <TrendingUp className="w-3.5 h-3.5 text-white" />
+                <span>Daily Workspace Momentum</span>
+              </div>
+
+              <div className="space-y-1.5">
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
+                  Your workspace is at {dailyMomentumPct}% capacity today.
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-lg">
+                  Combined progress across your daily study goal, habit check-ins, and planned macro intake.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5 pt-1">
+                <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 backdrop-blur-md">
+                  <div className="font-mono-num text-lg font-bold text-white">
+                    {(todayStudyMinutes / 60).toFixed(1)}h
+                  </div>
+                  <div className="text-[11px] text-zinc-300">Study Focus</div>
+                </div>
+                <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 backdrop-blur-md">
+                  <div className="font-mono-num text-lg font-bold text-white">
+                    {habitsDoneToday}/{habits.length}
+                  </div>
+                  <div className="text-[11px] text-zinc-300">Habits Done</div>
+                </div>
+                <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 backdrop-blur-md">
+                  <div className="font-mono-num text-lg font-bold text-white">{todayKcal}</div>
+                  <div className="text-[11px] text-zinc-300">Planned kcal</div>
+                </div>
+              </div>
+
+              <div className="pt-1">
+                <ForgeButton
+                  size="sm"
+                  tint="#ffffff"
+                  opacity={0.94}
+                  onClick={() => onOpenTool('planner')}
+                  className="text-zinc-950 font-semibold text-xs whitespace-nowrap"
+                >
+                  <span>Open Study Planner</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </ForgeButton>
+              </div>
+            </div>
+
+            {/* Radial Progress Gauge */}
+            <div className="relative w-36 h-36 sm:w-40 sm:h-40 rounded-3xl bg-white/8 border border-white/15 backdrop-blur-xl flex items-center justify-center shrink-0 self-center">
+              <svg className="w-32 h-32 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+                <circle
+                  cx="60"
+                  cy="60"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="rgba(255,255,255,0.14)"
+                  strokeWidth="9"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="font-mono-num text-2xl font-bold text-white">{dailyMomentumPct}%</span>
+                <span className="text-[11px] text-zinc-300">Daily Pace</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Today Agenda Mini Glass Board */}
+          <div className="lg:col-span-4 glass-board rounded-3xl p-6 flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-display text-4xl font-bold tracking-tight text-zinc-950 tabular-nums">
+                  {dayNumber}
+                </span>
+                <div>
+                  <div className="text-sm font-semibold text-zinc-950">{weekdayLabel}</div>
+                  <div className="text-xs text-zinc-500">{monthLabel}</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenTool('planner')}
+                className="w-9 h-9 rounded-xl glass-board-inset flex items-center justify-center text-zinc-700 hover:text-zinc-950 transition"
+                aria-label="Open calendar schedule"
+              >
+                <Calendar className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {todayBlocks.length > 0 ? (
+                todayBlocks.map((blk) => (
+                  <button
+                    key={blk.id}
+                    type="button"
+                    onClick={() => onOpenTool('planner')}
+                    className="w-full text-left glass-board-inset rounded-2xl px-3.5 py-2.5 hover:bg-white/75 transition flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-zinc-950 truncate">{blk.title}</div>
+                      <div className="text-[11px] font-mono-num text-zinc-500">
+                        {blk.startTime} – {blk.endTime}
+                      </div>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  </button>
+                ))
+              ) : openTasksPreview.length > 0 ? (
+                openTasksPreview.map((task) => (
+                  <button
+                    key={task.id}
+                    type="button"
+                    onClick={() => onOpenTool('planner')}
+                    className="w-full text-left glass-board-inset rounded-2xl px-3.5 py-2.5 hover:bg-white/75 transition flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-zinc-950 truncate">{task.title}</div>
+                      <div className="text-[11px] text-zinc-500 capitalize">{task.priority} priority</div>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                  </button>
+                ))
+              ) : (
+                <div className="glass-board-inset rounded-2xl px-3.5 py-4 text-xs text-zinc-500">
+                  No scheduled study blocks yet for today.
+                </div>
+              )}
+            </div>
+          </div>
         </section>
 
-        {/* Cross-Module Daily Snapshot Strip */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="forge-surface rounded-2xl p-4">
-            <div className="text-xs text-[#a1a1aa]">Study Focus Today</div>
-            <div className="mt-1.5 text-2xl font-semibold font-mono-num text-white">
+        {/* Cross-Module Glass KPI Strip */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <button
+            type="button"
+            onClick={() => onOpenTool('planner')}
+            className="text-left glass-board glass-lift rounded-3xl p-5 flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium text-zinc-500">Study Focus</span>
+              <span className="w-8 h-8 rounded-xl glass-board-inset flex items-center justify-center text-zinc-900 shrink-0">
+                <BookOpen className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="text-3xl font-bold font-mono-num text-zinc-950 tracking-tight">
               {(todayStudyMinutes / 60).toFixed(1)}h
             </div>
-            <div className="mt-1 text-xs text-[#a1a1aa] tabular-nums">
+            <div className="text-xs text-zinc-600 tabular-nums">
               Goal {studyState.dailyStudyGoalHours}h · {openTasksCount} open tasks
             </div>
-          </div>
+          </button>
 
-          <div className="forge-surface rounded-2xl p-4">
-            <div className="text-xs text-[#a1a1aa]">Daily Nutrition Plan</div>
-            <div className="mt-1.5 text-2xl font-semibold font-mono-num text-white">
+          <button
+            type="button"
+            onClick={() => onOpenTool('meals')}
+            className="text-left glass-board glass-lift rounded-3xl p-5 flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium text-zinc-500">Daily Nutrition</span>
+              <span className="w-8 h-8 rounded-xl glass-board-inset flex items-center justify-center text-zinc-900 shrink-0">
+                <Utensils className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="text-3xl font-bold font-mono-num text-zinc-950 tracking-tight">
               {todayKcal} kcal
             </div>
-            <div className="mt-1 text-xs text-[#a1a1aa] tabular-nums">
-              Target {mealState.targets.calories} kcal · {mealState.targets.protein}g P
+            <div className="text-xs text-zinc-600 tabular-nums">
+              Target {mealState.targets.calories} · {mealState.targets.protein}g P
             </div>
-          </div>
+          </button>
 
-          <div className="forge-surface rounded-2xl p-4">
-            <div className="text-xs text-[#a1a1aa]">Body Weight Progress</div>
-            <div className="mt-1.5 text-2xl font-semibold font-mono-num text-white">
+          <button
+            type="button"
+            onClick={() => onOpenTool('body')}
+            className="text-left glass-board-home-accent glass-lift rounded-3xl p-5 flex flex-col justify-between gap-4 text-white"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium text-zinc-300">Body Progress</span>
+              <span className="w-8 h-8 rounded-xl bg-white/12 border border-white/20 flex items-center justify-center text-white shrink-0">
+                <Scale className="w-4 h-4" />
+              </span>
+            </div>
+            <div className="text-3xl font-bold font-mono-num text-white tracking-tight">
               {latestWeight ? `${latestWeight.weightKg.toFixed(1)} kg` : '—'}
             </div>
-            <div className="mt-1 text-xs text-[#a1a1aa] tabular-nums">
-              {targetWeightKg ? `Target ${targetWeightKg} kg` : `${weightLogs.length} check-ins`}
+            <div className="text-xs text-zinc-300 tabular-nums">
+              {targetWeightKg
+                ? `Delta ${weightDelta > 0 ? `+${weightDelta}` : weightDelta} kg · Goal ${targetWeightKg} kg`
+                : `${weightLogs.length} check-ins logged`}
             </div>
-          </div>
+          </button>
 
-          <div className="forge-surface rounded-2xl p-4">
-            <div className="text-xs text-[#a1a1aa]">Habits &amp; Training</div>
-            <div className="mt-1.5 text-2xl font-semibold font-mono-num text-white">
-              {habitsDoneToday}/{habits.length} done
+          <button
+            type="button"
+            onClick={() => onOpenTool('habits')}
+            className="text-left glass-board glass-lift rounded-3xl p-5 flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium text-zinc-500">Habits &amp; Training</span>
+              <span className="w-8 h-8 rounded-xl glass-board-inset flex items-center justify-center text-zinc-900 shrink-0">
+                <Flame className="w-4 h-4" />
+              </span>
             </div>
-            <div className="mt-1 text-xs text-[#a1a1aa] tabular-nums">
-              {workouts.length} workouts · {topStreak}d streak
+            <div className="text-3xl font-bold font-mono-num text-zinc-950 tracking-tight">
+              {habitsDoneToday}/{habits.length}
             </div>
-          </div>
+            <div className="text-xs text-zinc-600 tabular-nums">
+              {workouts.length} workouts · {topStreak}d top streak
+            </div>
+          </button>
         </section>
 
-        {/* Five Suite Launch Cards */}
-        <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {/* Five Suite Launch Glass Boards */}
+        <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {modules.map((mod) => {
             const Icon = mod.icon;
             return (
@@ -230,26 +431,26 @@ export function ForgeHome({
                 key={mod.id}
                 type="button"
                 onClick={() => onOpenTool(mod.id)}
-                className="group text-left forge-surface rounded-2xl p-6 flex flex-col gap-3 hover:bg-[#18181b] hover:border-white/30 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-white"
+                className="group text-left glass-board glass-lift rounded-3xl p-6 flex flex-col gap-3.5 focus-visible:outline-2 focus-visible:outline-zinc-950"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-white text-[#09090b] flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-2xl bg-zinc-950 text-white shadow-sm flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <span className="text-xs text-[#a1a1aa] truncate">{mod.kicker}</span>
+                  <span className="text-xs text-zinc-500 truncate">{mod.kicker}</span>
                 </div>
 
                 <div>
-                  <h2 className="text-xl font-semibold text-white">{mod.title}</h2>
-                  <p className="mt-1.5 text-sm text-[#a1a1aa] leading-relaxed">{mod.description}</p>
+                  <h2 className="text-xl font-semibold text-zinc-950">{mod.title}</h2>
+                  <p className="mt-1.5 text-sm text-zinc-600 leading-relaxed">{mod.description}</p>
                 </div>
 
-                <div className="mt-auto pt-4 border-t border-white/[0.08] flex items-center justify-between gap-2 text-xs">
+                <div className="mt-auto pt-4 border-t border-zinc-950/10 flex items-center justify-between gap-2 text-xs">
                   <div>
-                    <div className="text-[#a1a1aa]">{mod.metricLabel}</div>
-                    <div className="font-mono-num text-white font-medium mt-0.5">{mod.metricValue}</div>
+                    <div className="text-zinc-500">{mod.metricLabel}</div>
+                    <div className="font-mono-num text-zinc-950 font-semibold mt-0.5">{mod.metricValue}</div>
                   </div>
-                  <span className="inline-flex items-center gap-1 font-semibold text-white whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
+                  <span className="inline-flex items-center gap-1 font-semibold text-zinc-950 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
                     Open
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>

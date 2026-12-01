@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { StudyPlannerState, StudyTask } from '../types/forge';
 import { formatShortDate, getMondayIso, getTodayIso } from '../data/seedData';
+import { ForgeButton } from './ForgeButton';
 
 interface StudyPlannerViewProps {
   state: StudyPlannerState;
@@ -214,50 +215,52 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
   const dayBlocks = state.timeBlocks.filter((b) => b.date === selectedDate);
 
   return (
-    <div className="h-full overflow-y-auto bg-[#F5EBD0] text-[#1F1215] [color-scheme:light]">
+    <div data-theme="light" className="h-full overflow-y-auto bg-transparent text-[#1F1215] [color-scheme:light]">
       <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 sm:py-9 space-y-7">
-        {/* Wine Red Editorial Header */}
-        <header className="rounded-2xl bg-gradient-to-br from-[#7F011F] via-[#6B011A] to-[#4A0011] text-[#F5EBD0] p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 shadow-sm print-surface">
+        {/* Editorial Glass Header */}
+        <header className="rounded-3xl glass-board-study text-[#1F1215] p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 print-surface">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#F5EBD0]/80">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#7F011F]">
               <GraduationCap className="w-4 h-4" />
               <span>Maloxie Study Planner</span>
               <span aria-hidden="true">·</span>
               <span>{formatShortDate(selectedDate)}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Academic Workspace</h1>
-            <p className="text-sm text-[#F5EBD0]/80 max-w-xl">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1F1215]">Academic Workspace</h1>
+            <p className="text-sm text-[#5C4348] max-w-xl">
               Time-blocked schedule, Pomodoro focus sessions, weighted grade ledger, and printable sheets.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 no-print">
-            <div className="px-4 py-2 rounded-xl bg-black/20 border border-[#F5EBD0]/20 text-xs">
-              <div className="text-[#F5EBD0]/70">Today Focus</div>
-              <div className="font-mono-num font-semibold text-base text-[#F5EBD0]">
+            <div className="glass-lift px-4 py-2.5 rounded-2xl bg-[#FFF9EB]/65 border border-white/75 backdrop-blur-md text-xs shadow-xs">
+              <div className="text-[#6E5258]">Today Focus</div>
+              <div className="font-mono-num font-semibold text-base text-[#1F1215]">
                 {(todayFocusMinutes / 60).toFixed(1)}h / {state.dailyStudyGoalHours}h
               </div>
             </div>
-            <div className="px-4 py-2 rounded-xl bg-black/20 border border-[#F5EBD0]/20 text-xs">
-              <div className="text-[#F5EBD0]/70">Weighted Avg</div>
-              <div className="font-mono-num font-semibold text-base text-[#F5EBD0]">
+            <div className="glass-lift px-4 py-2.5 rounded-2xl glass-board-study-accent text-xs text-white">
+              <div className="text-rose-100/85">Weighted Avg</div>
+              <div className="font-mono-num font-semibold text-base text-white">
                 {weightedAverage ? `${weightedAverage}%` : '—'}
               </div>
             </div>
-            <button
-              type="button"
+            <ForgeButton
+              size="md"
+              tint="#7F011F"
+              opacity={0.92}
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F5EBD0] text-[#560015] font-semibold text-xs hover:bg-[#FBF6E8] transition whitespace-nowrap shrink-0"
+              className="text-white font-semibold text-xs whitespace-nowrap shrink-0"
             >
               <Printer className="w-3.5 h-3.5" />
               Print Sheet
-            </button>
+            </ForgeButton>
           </div>
         </header>
 
         {/* Sub-Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-3 no-print">
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#E8D8B0] border border-[#1F1215]/10">
+          <div className="flex flex-wrap items-center gap-1 p-1.5 rounded-2xl glass-board-study">
             {(
               [
                 ['today', 'Today & Schedule'],
@@ -267,29 +270,30 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                 ['review', 'Weekly Review'],
               ] as const
             ).map(([id, label]) => (
-              <button
+              <ForgeButton
                 key={id}
-                type="button"
+                size="sm"
+                radius={12}
+                tint={tab === id ? '#7F011F' : '#F3E7C8'}
+                opacity={tab === id ? 0.92 : 0.45}
                 onClick={() => setTab(id)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap shrink-0 ${
-                  tab === id
-                    ? 'bg-[#7F011F] text-[#F5EBD0] shadow-xs'
-                    : 'text-[#1F1215]/75 hover:text-[#1F1215]'
+                className={`text-xs font-semibold whitespace-nowrap shrink-0 ${
+                  tab === id ? 'text-white' : 'text-[#5C4348] hover:text-[#1F1215]'
                 }`}
               >
                 {label}
-              </button>
+              </ForgeButton>
             ))}
           </div>
 
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1F1215]/80">
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-[#5C4348]">
             <Calendar className="w-3.5 h-3.5 text-[#7F011F]" />
             <span>Date</span>
             <input
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-[#FBF6E8] border border-[#1F1215]/15 text-xs font-mono-num text-[#1F1215]"
+              className="px-2.5 py-1.5 rounded-xl bg-[#FFFDF7]/70 backdrop-blur-md border border-[#E2D0A4]/80 text-xs font-mono-num text-[#1F1215]"
             />
           </label>
         </div>
@@ -299,10 +303,10 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left: Top 3 Priorities + Task Queue */}
             <div className="lg:col-span-7 space-y-6">
-              <section className="rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4 print-surface">
+              <section className="rounded-3xl glass-board-study p-5 space-y-4 print-surface">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-lg font-semibold text-[#1F1215]">Daily Top 3 Priorities</h2>
-                  <div className="flex items-center gap-2 text-xs text-[#1F1215]/70">
+                  <div className="flex items-center gap-2 text-xs text-[#5C4348]">
                     <span>Energy</span>
                     <input
                       type="range"
@@ -326,7 +330,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                 <div className="space-y-2">
                   {[0, 1, 2].map((idx) => (
                     <div key={idx} className="flex items-center gap-3">
-                      <span className="w-6 h-6 rounded-md bg-[#7F011F]/10 text-[#7F011F] font-mono-num text-xs font-semibold flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-md bg-[#7F011F]/12 text-[#7F011F] font-mono-num text-xs font-semibold flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
                       <input
@@ -344,14 +348,14 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                             },
                           });
                         }}
-                        className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/10 text-sm text-[#1F1215] placeholder:text-[#1F1215]/40 focus:outline-none focus:border-[#7F011F]"
+                        className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-sm text-[#1F1215] placeholder:text-[#6E5258]/60 focus:outline-none focus:border-[#7F011F]"
                       />
                     </div>
                   ))}
                 </div>
               </section>
 
-              <section className="rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4 print-surface">
+              <section className="rounded-3xl glass-board-study p-5 space-y-4 print-surface">
                 <h2 className="text-lg font-semibold text-[#1F1215]">Study Task Queue</h2>
                 <form onSubmit={handleAddTask} className="flex flex-wrap gap-2 no-print">
                   <input
@@ -359,12 +363,12 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                     value={newTaskTitle}
                     onChange={(e) => setNewTaskTitle(e.target.value)}
                     placeholder="Add assignment reading or problem set..."
-                    className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-sm text-[#1F1215] placeholder:text-[#1F1215]/45 focus:outline-none focus:border-[#7F011F]"
+                    className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-sm text-[#1F1215] placeholder:text-[#6E5258]/60 focus:outline-none focus:border-[#7F011F]"
                   />
                   <select
                     value={newTaskSubject}
                     onChange={(e) => setNewTaskSubject(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-medium text-[#1F1215]"
+                    className="px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs font-medium text-[#1F1215]"
                   >
                     {state.subjects.map((sub) => (
                       <option key={sub.id} value={sub.id}>
@@ -375,24 +379,27 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                   <select
                     value={newTaskPriority}
                     onChange={(e) => setNewTaskPriority(e.target.value as StudyTask['priority'])}
-                    className="px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-medium text-[#1F1215]"
+                    className="px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs font-medium text-[#1F1215]"
                   >
                     <option value="high">High</option>
                     <option value="medium">Medium</option>
                     <option value="low">Low</option>
                   </select>
-                  <button
+                  <ForgeButton
                     type="submit"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold hover:bg-[#560015] transition whitespace-nowrap shrink-0"
+                    size="sm"
+                    tint="#7F011F"
+                    opacity={0.92}
+                    className="text-white text-xs font-semibold whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Task
-                  </button>
+                  </ForgeButton>
                 </form>
 
-                <div className="divide-y divide-[#1F1215]/10">
+                <div className="divide-y divide-[#E5D6B3]">
                   {state.tasks.length === 0 ? (
-                    <p className="py-6 text-sm text-[#1F1215]/60 text-center">No study tasks queued yet.</p>
+                    <p className="py-6 text-sm text-[#6E5258] text-center">No study tasks queued yet.</p>
                   ) : (
                     state.tasks.map((task) => {
                       const sub = subjectById(task.subjectId);
@@ -414,7 +421,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                               className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
                                 task.completed
                                   ? 'bg-[#2D5F4E] border-[#2D5F4E] text-white'
-                                  : 'border-[#1F1215]/30'
+                                  : 'border-[#CBB684]'
                               }`}
                             >
                               {task.completed && <Check className="w-3.5 h-3.5" />}
@@ -422,12 +429,12 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                             <div className="min-w-0">
                               <div
                                 className={`text-sm font-medium truncate ${
-                                  task.completed ? 'line-through text-[#1F1215]/45' : 'text-[#1F1215]'
+                                  task.completed ? 'line-through text-[#6E5258]/60' : 'text-[#1F1215]'
                                 }`}
                               >
                                 {task.title}
                               </div>
-                              <div className="text-xs text-[#1F1215]/60 flex items-center gap-2">
+                              <div className="text-xs text-[#6E5258] flex items-center gap-2">
                                 <span>{sub ? `${sub.code}` : 'General'}</span>
                                 <span aria-hidden="true">·</span>
                                 <span className="capitalize">{task.priority} priority</span>
@@ -442,7 +449,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                             onClick={() =>
                               onChange({ ...state, tasks: state.tasks.filter((t) => t.id !== task.id) })
                             }
-                            className="p-1.5 text-[#1F1215]/45 hover:text-[#7F011F] transition no-print"
+                            className="p-1.5 text-[#6E5258]/60 hover:text-[#7F011F] transition no-print"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -456,7 +463,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
 
             {/* Right: Time Blocks + AI Study Sprint */}
             <div className="lg:col-span-5 space-y-6">
-              <section className="rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4 print-surface">
+              <section className="rounded-3xl glass-board-study p-5 space-y-4 print-surface">
                 <h2 className="text-lg font-semibold text-[#1F1215]">Time-Blocked Schedule</h2>
                 <form onSubmit={handleAddTimeBlock} className="space-y-2 no-print">
                   <input
@@ -464,26 +471,26 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                     value={blockTitle}
                     onChange={(e) => setBlockTitle(e.target.value)}
                     placeholder="Focus block title..."
-                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-sm text-[#1F1215] placeholder:text-[#1F1215]/45 focus:outline-none focus:border-[#7F011F]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-sm text-[#1F1215] placeholder:text-[#6E5258]/60 focus:outline-none focus:border-[#7F011F]"
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="time"
                       value={blockStart}
                       onChange={(e) => setBlockStart(e.target.value)}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num text-[#1F1215]"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs font-mono-num text-[#1F1215]"
                     />
-                    <span className="text-xs text-[#1F1215]/60">to</span>
+                    <span className="text-xs text-[#6E5258]">to</span>
                     <input
                       type="time"
                       value={blockEnd}
                       onChange={(e) => setBlockEnd(e.target.value)}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num text-[#1F1215]"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs font-mono-num text-[#1F1215]"
                     />
                     <select
                       value={blockSubject}
                       onChange={(e) => setBlockSubject(e.target.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs text-[#1F1215]"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs text-[#1F1215]"
                     >
                       {state.subjects.map((sub) => (
                         <option key={sub.id} value={sub.id}>
@@ -491,18 +498,21 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                         </option>
                       ))}
                     </select>
-                    <button
+                    <ForgeButton
                       type="submit"
-                      className="px-3.5 py-1.5 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold hover:bg-[#560015] whitespace-nowrap shrink-0"
+                      size="sm"
+                      tint="#7F011F"
+                      opacity={0.92}
+                      className="text-white text-xs font-semibold whitespace-nowrap shrink-0"
                     >
                       Schedule
-                    </button>
+                    </ForgeButton>
                   </div>
                 </form>
 
                 <div className="space-y-2">
                   {dayBlocks.length === 0 ? (
-                    <p className="py-5 text-sm text-[#1F1215]/60 text-center">
+                    <p className="py-5 text-sm text-[#6E5258] text-center">
                       No blocks scheduled for {formatShortDate(selectedDate)}.
                     </p>
                   ) : (
@@ -511,7 +521,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                       return (
                         <div
                           key={blk.id}
-                          className="p-3 rounded-xl bg-[#F5EBD0]/75 border border-[#1F1215]/10 flex items-center justify-between gap-3"
+                          className="p-3 rounded-2xl bg-[#F5EBD0]/50 backdrop-blur-md border border-white/60 flex items-center justify-between gap-3"
                         >
                           <button
                             type="button"
@@ -532,12 +542,12 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                             <div className="min-w-0">
                               <div
                                 className={`text-sm font-medium truncate ${
-                                  blk.completed ? 'line-through text-[#1F1215]/45' : 'text-[#1F1215]'
+                                  blk.completed ? 'line-through text-[#6E5258]/60' : 'text-[#1F1215]'
                                 }`}
                               >
                                 {blk.title}
                               </div>
-                              <div className="text-xs font-mono-num text-[#1F1215]/65">
+                              <div className="text-xs font-mono-num text-[#6E5258]">
                                 {blk.startTime} – {blk.endTime} · {sub?.code || 'Study'}
                               </div>
                             </div>
@@ -551,7 +561,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                                 timeBlocks: state.timeBlocks.filter((b) => b.id !== blk.id),
                               })
                             }
-                            className="p-1 text-[#1F1215]/45 hover:text-[#7F011F] no-print"
+                            className="p-1 text-[#6E5258]/60 hover:text-[#7F011F] no-print"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -563,7 +573,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
               </section>
 
               {/* AI Study Sprint Planner */}
-              <section className="rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-3 no-print">
+              <section className="rounded-3xl glass-board-study p-5 space-y-3 no-print">
                 <div className="flex items-center gap-2 text-[#7F011F] font-semibold text-sm">
                   <Sparkles className="w-4 h-4" />
                   <span>AI Study Sprint Generator</span>
@@ -572,7 +582,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                   <select
                     value={aiSubjectId}
                     onChange={(e) => setAiSubjectId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs text-[#1F1215]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs text-[#1F1215]"
                   >
                     {state.subjects.map((sub) => (
                       <option key={sub.id} value={sub.id}>
@@ -586,7 +596,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                       value={aiTopic}
                       onChange={(e) => setAiTopic(e.target.value)}
                       placeholder="Topic (e.g. Enolate reactions, Eigenvalues)..."
-                      className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs text-[#1F1215]"
+                      className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs text-[#1F1215]"
                     />
                     <input
                       type="number"
@@ -594,40 +604,45 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                       max={240}
                       value={aiMinutes}
                       onChange={(e) => setAiMinutes(Number(e.target.value))}
-                      className="w-20 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num text-[#1F1215]"
+                      className="w-20 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs font-mono-num text-[#1F1215]"
                     />
                   </div>
-                  <button
-                    type="button"
+                  <ForgeButton
+                    size="md"
+                    fullWidth
                     disabled={aiLoading}
+                    tint="#7F011F"
+                    opacity={0.92}
                     onClick={handleGenerateStudySprint}
-                    className="w-full py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold hover:bg-[#560015] disabled:opacity-50 transition"
+                    className="text-white text-xs font-semibold"
                   >
                     {aiLoading ? 'Structuring sprint...' : 'Generate Active Recall Plan'}
-                  </button>
+                  </ForgeButton>
                 </div>
 
                 {aiError && <p className="text-xs text-[#7F011F] font-medium">{aiError}</p>}
 
                 {aiPlan && (
-                  <div className="pt-2 border-t border-[#1F1215]/10 space-y-2">
+                  <div className="pt-2 border-t border-[#E5D6B3] space-y-2">
                     {aiPlan.strategyNote && (
-                      <p className="text-xs text-[#1F1215]/80 leading-relaxed">{aiPlan.strategyNote}</p>
+                      <p className="text-xs text-[#5C4348] leading-relaxed">{aiPlan.strategyNote}</p>
                     )}
                     <div className="space-y-1.5">
                       {aiPlan.tasks?.map((t, i) => (
                         <div
                           key={i}
-                          className="p-2.5 rounded-lg bg-[#F5EBD0] border border-[#1F1215]/10 flex items-center justify-between gap-2 text-xs"
+                          className="p-2.5 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] flex items-center justify-between gap-2 text-xs"
                         >
                           <div>
                             <div className="font-semibold text-[#1F1215]">{t.title}</div>
-                            <div className="text-[#1F1215]/65">
+                            <div className="text-[#6E5258]">
                               {t.method} · <span className="font-mono-num">{t.durationMinutes} min</span>
                             </div>
                           </div>
-                          <button
-                            type="button"
+                          <ForgeButton
+                            size="xs"
+                            tint="#2D5F4E"
+                            opacity={0.92}
                             onClick={() =>
                               onChange({
                                 ...state,
@@ -645,10 +660,10 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                                 ],
                               })
                             }
-                            className="px-2.5 py-1 rounded bg-[#2D5F4E] text-white font-medium shrink-0"
+                            className="text-white text-xs font-semibold shrink-0"
                           >
                             + Queue
-                          </button>
+                          </ForgeButton>
                         </div>
                       ))}
                     </div>
@@ -662,8 +677,8 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
         {/* POMODORO FOCUS */}
         {tab === 'pomodoro' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-6 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-6 sm:p-8 flex flex-col items-center text-center space-y-6">
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#E8D8B0]">
+            <section className="lg:col-span-6 rounded-3xl glass-board-study p-6 sm:p-8 flex flex-col items-center text-center space-y-6">
+              <div className="flex items-center gap-1 p-1.5 rounded-2xl bg-[#F3E7C8]/65 backdrop-blur-md border border-white/60">
                 {(
                   [
                     ['focus', `Focus (${state.pomodoroSettings.focusMin}m)`],
@@ -671,16 +686,19 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                     ['long', `Long Break (${state.pomodoroSettings.longBreakMin}m)`],
                   ] as const
                 ).map(([mode, label]) => (
-                  <button
+                  <ForgeButton
                     key={mode}
-                    type="button"
+                    size="xs"
+                    radius={12}
+                    tint={timerMode === mode ? '#7F011F' : '#F3E7C8'}
+                    opacity={timerMode === mode ? 0.92 : 0.45}
                     onClick={() => switchTimerMode(mode)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${
-                      timerMode === mode ? 'bg-[#7F011F] text-[#F5EBD0]' : 'text-[#1F1215]/75'
+                    className={`text-xs font-semibold whitespace-nowrap ${
+                      timerMode === mode ? 'text-white' : 'text-[#5C4348]'
                     }`}
                   >
                     {label}
-                  </button>
+                  </ForgeButton>
                 ))}
               </div>
 
@@ -692,7 +710,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                 <select
                   value={pomodoroSubject}
                   onChange={(e) => setPomodoroSubject(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/80 border border-[#1F1215]/15 text-sm text-[#1F1215]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-sm text-[#1F1215]"
                 >
                   {state.subjects.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -705,48 +723,54 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                   value={pomodoroNote}
                   onChange={(e) => setPomodoroNote(e.target.value)}
                   placeholder="Session goal or topic note..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/80 border border-[#1F1215]/15 text-sm text-[#1F1215]"
+                  className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-sm text-[#1F1215]"
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
+                <ForgeButton
+                  size="lg"
+                  tint="#7F011F"
+                  opacity={0.92}
                   onClick={() => setRunning((r) => !r)}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#7F011F] text-[#F5EBD0] font-semibold text-sm hover:bg-[#560015] transition"
+                  className="text-white font-semibold text-sm"
                 >
                   {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                   {running ? 'Pause' : 'Start Focus'}
-                </button>
-                <button
-                  type="button"
+                </ForgeButton>
+                <ForgeButton
+                  size="lg"
+                  tint="#F3E7C8"
+                  opacity={0.85}
                   onClick={() => switchTimerMode(timerMode)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#E8D8B0] text-[#1F1215] font-semibold text-sm hover:bg-[#DFC997] transition"
+                  className="text-[#1F1215] font-semibold text-sm"
                 >
                   <RotateCcw className="w-4 h-4" />
                   Reset
-                </button>
-                <button
-                  type="button"
+                </ForgeButton>
+                <ForgeButton
+                  size="lg"
+                  tint="#2D5F4E"
+                  opacity={0.92}
                   onClick={logCurrentSession}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2D5F4E] text-white font-semibold text-sm hover:brightness-110 transition"
+                  className="text-white font-semibold text-sm"
                 >
                   <Clock className="w-4 h-4" />
                   Log Session
-                </button>
+                </ForgeButton>
               </div>
             </section>
 
-            <section className="lg:col-span-6 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-6 space-y-4">
+            <section className="lg:col-span-6 rounded-3xl glass-board-study p-6 space-y-4">
               <h2 className="text-lg font-semibold text-[#1F1215]">Recent Focus Log</h2>
-              <div className="divide-y divide-[#1F1215]/10 max-h-[380px] overflow-y-auto">
+              <div className="divide-y divide-[#E5D6B3] max-h-[380px] overflow-y-auto">
                 {state.sessions.map((ses) => {
                   const sub = subjectById(ses.subjectId);
                   return (
                     <div key={ses.id} className="py-3 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="text-sm font-medium text-[#1F1215] truncate">{ses.note}</div>
-                        <div className="text-xs text-[#1F1215]/60">
+                        <div className="text-xs text-[#6E5258]">
                           {sub?.code || 'General'} · {formatShortDate(ses.date)} ·{' '}
                           {ses.mode === 'deep_work' ? 'Deep Work' : 'Pomodoro'}
                         </div>
@@ -765,7 +789,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
         {/* COURSES & GRADES */}
         {tab === 'courses' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-5 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+            <section className="lg:col-span-5 rounded-3xl glass-board-study p-5 space-y-4">
               <h2 className="text-lg font-semibold text-[#1F1215]">Enrolled Courses</h2>
               <form
                 onSubmit={(e) => {
@@ -795,33 +819,36 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                   value={courseCode}
                   onChange={(e) => setCourseCode(e.target.value)}
                   placeholder="Code"
-                  className="w-24 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                  className="w-24 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs"
                 />
                 <input
                   type="text"
                   value={courseName}
                   onChange={(e) => setCourseName(e.target.value)}
                   placeholder="Course title..."
-                  className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                  className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs"
                 />
-                <button
+                <ForgeButton
                   type="submit"
-                  className="px-3.5 py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold whitespace-nowrap shrink-0"
+                  size="sm"
+                  tint="#7F011F"
+                  opacity={0.92}
+                  className="text-white text-xs font-semibold whitespace-nowrap shrink-0"
                 >
                   Add
-                </button>
+                </ForgeButton>
               </form>
               <div className="space-y-2.5">
                 {state.subjects.map((sub) => (
                   <div
                     key={sub.id}
-                    className="p-3.5 rounded-xl bg-[#F5EBD0]/70 border border-[#1F1215]/10 flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-2xl bg-[#F5EBD0]/50 backdrop-blur-md border border-white/60 flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="w-3 h-8 rounded-full shrink-0" style={{ backgroundColor: sub.color }} />
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-[#1F1215] truncate">{sub.name}</div>
-                        <div className="text-xs text-[#1F1215]/60 font-mono-num">
+                        <div className="text-xs text-[#6E5258] font-mono-num">
                           {sub.code} · {sub.credits} credits · {sub.targetHoursWeek}h/wk target
                         </div>
                       </div>
@@ -831,7 +858,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
               </div>
             </section>
 
-            <section className="lg:col-span-7 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+            <section className="lg:col-span-7 rounded-3xl glass-board-study p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold text-[#1F1215]">Weighted Grade Ledger</h2>
                 <span className="text-sm font-mono-num font-semibold text-[#7F011F]">
@@ -863,7 +890,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                 <select
                   value={gradeSubjectId}
                   onChange={(e) => setGradeSubjectId(e.target.value)}
-                  className="px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                  className="px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs"
                 >
                   {state.subjects.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -876,48 +903,51 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                   value={gradeLabel}
                   onChange={(e) => setGradeLabel(e.target.value)}
                   placeholder="Assessment (e.g. Lab 4)..."
-                  className="flex-1 min-w-[140px] px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                  className="flex-1 min-w-[140px] px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs"
                 />
                 <input
                   type="number"
                   value={gradeScore}
                   onChange={(e) => setGradeScore(e.target.value)}
                   placeholder="Score %"
-                  className="w-20 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num"
+                  className="w-20 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs font-mono-num"
                 />
                 <input
                   type="number"
                   value={gradeWeight}
                   onChange={(e) => setGradeWeight(e.target.value)}
                   placeholder="Wt %"
-                  className="w-20 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num"
+                  className="w-20 px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs font-mono-num"
                 />
-                <button
+                <ForgeButton
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold whitespace-nowrap shrink-0"
+                  size="sm"
+                  tint="#7F011F"
+                  opacity={0.92}
+                  className="text-white text-xs font-semibold whitespace-nowrap shrink-0"
                 >
                   Add Grade
-                </button>
+                </ForgeButton>
               </form>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-[#1F1215]/15 text-left text-xs text-[#1F1215]/60">
+                    <tr className="border-b border-[#E5D6B3] text-left text-xs text-[#6E5258]">
                       <th className="py-2 pr-3">Course</th>
                       <th className="py-2 pr-3">Assessment</th>
                       <th className="py-2 pr-3 text-right">Weight</th>
                       <th className="py-2 text-right">Score</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1F1215]/10">
+                  <tbody className="divide-y divide-[#E5D6B3]">
                     {state.grades.map((g) => (
                       <tr key={g.id}>
                         <td className="py-2.5 pr-3 font-medium text-[#7F011F]">
                           {subjectById(g.subjectId)?.code || 'Course'}
                         </td>
                         <td className="py-2.5 pr-3">{g.label}</td>
-                        <td className="py-2.5 pr-3 text-right font-mono-num text-[#1F1215]/70">{g.weightPct}%</td>
+                        <td className="py-2.5 pr-3 text-right font-mono-num text-[#6E5258]">{g.weightPct}%</td>
                         <td className="py-2.5 text-right font-mono-num font-semibold">
                           {((g.score / g.maxScore) * 100).toFixed(1)}%
                         </td>
@@ -933,7 +963,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
         {/* EXAMS & RESOURCES */}
         {tab === 'exams' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-7 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+            <section className="lg:col-span-7 rounded-3xl glass-board-study p-5 space-y-4">
               <h2 className="text-lg font-semibold text-[#1F1215]">Upcoming Exams & Readiness</h2>
               <form
                 onSubmit={(e) => {
@@ -961,7 +991,7 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                 <select
                   value={examSubjectId}
                   onChange={(e) => setExamSubjectId(e.target.value)}
-                  className="px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                  className="px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs"
                 >
                   {state.subjects.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -974,38 +1004,41 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                   value={examTitle}
                   onChange={(e) => setExamTitle(e.target.value)}
                   placeholder="Exam title..."
-                  className="flex-1 min-w-[140px] px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                  className="flex-1 min-w-[140px] px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs"
                 />
                 <input
                   type="date"
                   value={examDate}
                   onChange={(e) => setExamDate(e.target.value)}
-                  className="px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs font-mono-num"
+                  className="px-2.5 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs font-mono-num"
                 />
                 <input
                   type="text"
                   value={examTopics}
                   onChange={(e) => setExamTopics(e.target.value)}
                   placeholder="Key topics..."
-                  className="w-full sm:w-44 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                  className="w-full sm:w-44 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs"
                 />
-                <button
+                <ForgeButton
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold whitespace-nowrap shrink-0"
+                  size="sm"
+                  tint="#7F011F"
+                  opacity={0.92}
+                  className="text-white text-xs font-semibold whitespace-nowrap shrink-0"
                 >
                   Add Exam
-                </button>
+                </ForgeButton>
               </form>
 
               <div className="space-y-3">
                 {state.exams.map((ex) => {
                   const sub = subjectById(ex.subjectId);
                   return (
-                    <div key={ex.id} className="p-4 rounded-xl bg-[#F5EBD0]/75 border border-[#1F1215]/10 space-y-2.5">
+                    <div key={ex.id} className="p-4 rounded-2xl bg-[#F5EBD0]/50 backdrop-blur-md border border-white/60 space-y-2.5">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="font-semibold text-sm text-[#1F1215]">{ex.title}</div>
-                          <div className="text-xs text-[#1F1215]/65">
+                          <div className="text-xs text-[#6E5258]">
                             {sub?.code} · {formatShortDate(ex.date)} · {ex.topics}
                           </div>
                         </div>
@@ -1034,12 +1067,12 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
               </div>
             </section>
 
-            <section className="lg:col-span-5 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+            <section className="lg:col-span-5 rounded-3xl glass-board-study p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-[#7F011F]" />
                 <h2 className="text-lg font-semibold text-[#1F1215]">Reading & Resource List</h2>
               </div>
-              <div className="divide-y divide-[#1F1215]/10">
+              <div className="divide-y divide-[#E5D6B3]">
                 {state.resources.map((res) => (
                   <button
                     key={res.id}
@@ -1054,16 +1087,16 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                   >
                     <span
                       className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 ${
-                        res.done ? 'bg-[#2D5F4E] border-[#2D5F4E] text-white' : 'border-[#1F1215]/30'
+                        res.done ? 'bg-[#2D5F4E] border-[#2D5F4E] text-white' : 'border-[#CBB684]'
                       }`}
                     >
                       {res.done && <Check className="w-3.5 h-3.5" />}
                     </span>
                     <div className="min-w-0">
-                      <div className={`text-sm font-medium ${res.done ? 'line-through text-[#1F1215]/45' : ''}`}>
+                      <div className={`text-sm font-medium ${res.done ? 'line-through text-[#6E5258]/60' : ''}`}>
                         {res.title}
                       </div>
-                      <div className="text-xs text-[#1F1215]/60">
+                      <div className="text-xs text-[#6E5258]">
                         {subjectById(res.subjectId)?.code} · {res.kind}
                       </div>
                     </div>
@@ -1077,13 +1110,13 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
         {/* WEEKLY REVIEW & WINS */}
         {tab === 'review' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-7 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+            <section className="lg:col-span-7 rounded-3xl glass-board-study p-5 space-y-4">
               <h2 className="text-lg font-semibold text-[#1F1215]">
                 Weekly Reflection ({formatShortDate(monday)})
               </h2>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#1F1215]/70 mb-1">
+                  <label className="block text-xs font-semibold text-[#5C4348] mb-1">
                     Key Academic Wins
                   </label>
                   <textarea
@@ -1098,11 +1131,11 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                         },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-sm text-[#1F1215]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-sm text-[#1F1215]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1F1215]/70 mb-1">
+                  <label className="block text-xs font-semibold text-[#5C4348] mb-1">
                     Friction & Blockers
                   </label>
                   <textarea
@@ -1117,11 +1150,11 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                         },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-sm text-[#1F1215]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-sm text-[#1F1215]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#1F1215]/70 mb-1">
+                  <label className="block text-xs font-semibold text-[#5C4348] mb-1">
                     Next Week Focus
                   </label>
                   <textarea
@@ -1136,13 +1169,13 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                         },
                       })
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-sm text-[#1F1215]"
+                    className="w-full px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-sm text-[#1F1215]"
                   />
                 </div>
               </div>
             </section>
 
-            <section className="lg:col-span-5 rounded-2xl bg-[#FBF6E8] border border-[#1F1215]/10 p-5 space-y-4">
+            <section className="lg:col-span-5 rounded-3xl glass-board-study p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <Award className="w-4 h-4 text-[#7F011F]" />
                 <h2 className="text-lg font-semibold text-[#1F1215]">Academic Wins Log</h2>
@@ -1164,18 +1197,21 @@ export function StudyPlannerView({ state, onChange }: StudyPlannerViewProps) {
                   value={winInput}
                   onChange={(e) => setWinInput(e.target.value)}
                   placeholder="Record a win..."
-                  className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#1F1215]/15 text-xs"
+                  className="flex-1 px-3 py-2 rounded-lg bg-[#F5EBD0]/70 border border-[#E2D0A4] text-xs"
                 />
-                <button
+                <ForgeButton
                   type="submit"
-                  className="px-3.5 py-2 rounded-lg bg-[#7F011F] text-[#F5EBD0] text-xs font-semibold shrink-0"
+                  size="sm"
+                  tint="#7F011F"
+                  opacity={0.92}
+                  className="text-white text-xs font-semibold shrink-0"
                 >
                   Save
-                </button>
+                </ForgeButton>
               </form>
               <div className="space-y-2">
                 {state.wins.map((w) => (
-                  <div key={w.id} className="p-3 rounded-xl bg-[#F5EBD0]/75 border border-[#1F1215]/10 text-sm">
+                  <div key={w.id} className="p-3 rounded-2xl bg-[#F5EBD0]/50 backdrop-blur-md border border-white/60 text-sm">
                     <div className="text-xs font-mono-num text-[#7F011F] mb-0.5">{formatShortDate(w.date)}</div>
                     <div>{w.text}</div>
                   </div>
