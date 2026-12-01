@@ -36,7 +36,6 @@ import type {
 import { EXERCISE_LIBRARY, formatShortDate, getTodayIso } from '../data/seedData';
 import { ForgeButton, ForgeIconButton } from './ForgeButton';
 import AnimatedContent from '@/components/AnimatedContent';
-import { postAiJson } from '../lib/aiClient';
 
 interface WorkoutLogViewProps {
   preferredWeightUnit: 'kg' | 'lbs';
@@ -54,6 +53,7 @@ interface WorkoutLogViewProps {
   onSaveGoal: (goal: TrainingGoalItem) => void;
   onAchieveGoal: (goalId: string) => void;
   onDeleteGoal: (goalId: string) => void;
+  onOpenMaloxieAi?: () => void;
 }
 
 type WorkoutTab = 'logger' | 'history' | 'templates' | 'records';
@@ -106,6 +106,7 @@ export function WorkoutLogView({
   onSaveGoal,
   onAchieveGoal,
   onDeleteGoal,
+  onOpenMaloxieAi,
 }: WorkoutLogViewProps) {
   const today = getTodayIso();
   const [tab, setTab] = useState<WorkoutTab>('logger');
@@ -159,27 +160,6 @@ export function WorkoutLogView({
   const [tplName, setTplName] = useState('');
   const [tplSplit, setTplSplit] = useState<WorkoutTemplateItem['splitType']>('Upper');
   const [tplDesc, setTplDesc] = useState('');
-
-  // AI Crystal Ball Coach
-  const [aiGoal, setAiGoal] = useState('Build upper-body hypertrophy and pressing strength');
-  const [aiEquipment, setAiEquipment] = useState('Full gym (barbells, dumbbells, cables)');
-  const [aiDaysPerWeek, setAiDaysPerWeek] = useState(4);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [aiResult, setAiResult] = useState<{
-    templateName: string;
-    splitType: string;
-    coachNote: string;
-    exercises: {
-      name: string;
-      muscleGroup: string;
-      targetSets: number;
-      targetReps: string;
-      targetRpe: number;
-      restSeconds: number;
-      cue: string;
-    }[];
-  } | null>(null);
 
   // Training Goal Form
   const [goalTitle, setGoalTitle] = useState('');
@@ -345,34 +325,6 @@ export function WorkoutLogView({
     window.setTimeout(() => setSavedNotice(null), 5000);
   };
 
-  const handleAskAiCoach = async () => {
-    setAiLoading(true);
-    setAiError(null);
-    try {
-      const recentSummary = workouts
-        .slice(0, 3)
-        .map((w) => `${w.date}: ${w.title} (${w.totalSets} sets, ${w.totalVolumeKg} kg)`)
-        .join('; ');
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = await postAiJson<any>(
-        '/api/ai/workout-coach',
-        {
-          goal: aiGoal,
-          equipment: aiEquipment,
-          daysPerWeek: aiDaysPerWeek,
-          isDeload: activeDeloadWeek,
-          recentSummary,
-        },
-        'Could not generate workout program.',
-      );
-      setAiResult(data);
-    } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Request failed');
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
   const restMm = String(Math.floor(restRemaining / 60)).padStart(2, '0');
   const restSs = String(restRemaining % 60).padStart(2, '0');
 
@@ -383,7 +335,7 @@ export function WorkoutLogView({
     : '0';
 
   return (
-    <div data-theme="dark" className="h-full overflow-y-auto bg-transparent text-[#F3F1EE] dark-scheme">
+    <div data-theme="dark" className="h-full overflow-y-auto overflow-x-hidden bg-transparent text-[#F3F1EE] dark-scheme">
       <AnimatedContent
         trigger="mount"
         distance={16}
@@ -405,7 +357,7 @@ export function WorkoutLogView({
               Strength &amp; Progressive Overload
             </h1>
             <p className="text-sm text-[#A39F99] max-w-xl">
-              Track working sets, RPE, live rest timers, auto-detected PRs, and Gemini AI Crystal Ball programming.
+              Track working sets, RPE, live rest timers, auto-detected PRs, and progressive overload templates.
             </p>
           </div>
 
@@ -452,6 +404,18 @@ export function WorkoutLogView({
             >
               {activeDeloadWeek ? 'Deload Mode: ON' : 'Deload Mode: OFF'}
             </ForgeButton>
+            {onOpenMaloxieAi && (
+              <ForgeButton
+                size="sm"
+                tint="#ffffff"
+                opacity={0.94}
+                onClick={onOpenMaloxieAi}
+                className="text-zinc-950 text-xs font-semibold whitespace-nowrap shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Maloxie AI</span>
+              </ForgeButton>
+            )}
           </div>
         </header>
 
@@ -462,7 +426,7 @@ export function WorkoutLogView({
               [
                 ['logger', 'Active Session'],
                 ['history', 'History & Volume'],
-                ['templates', 'Templates & AI Coach'],
+                ['templates', 'Split Templates'],
                 ['records', 'PRs & Goals'],
               ] as const
             ).map(([id, label]) => (
@@ -545,30 +509,30 @@ export function WorkoutLogView({
         {/* TAB 1: ACTIVE SESSION LOGGER */}
         {tab === 'logger' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 space-y-5">
+            <div className="lg:col-span-8 min-w-0 space-y-5">
               {/* Session Header Inputs */}
               <section className="rounded-3xl glass-board-workout p-5 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                  <label className="sm:col-span-6 space-y-1 text-xs text-[#A39F99]">
+                  <label className="sm:col-span-12 xl:col-span-6 min-w-0 space-y-1 text-xs text-[#A39F99]">
                     <span>Workout Title</span>
                     <input
                       type="text"
                       value={sessionTitle}
                       maxLength={120}
                       onChange={(e) => setSessionTitle(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-sm text-[#F3F1EE] focus:outline-none focus:border-[#E89B3C]"
+                      className="w-full min-w-0 px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-sm text-[#F3F1EE] focus:outline-none focus:border-[#E89B3C]"
                     />
                   </label>
-                  <label className="sm:col-span-3 space-y-1 text-xs text-[#A39F99]">
+                  <label className="sm:col-span-6 xl:col-span-3 min-w-0 space-y-1 text-xs text-[#A39F99]">
                     <span>Date</span>
                     <input
                       type="date"
                       value={sessionDate}
                       onChange={(e) => setSessionDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs font-mono-num text-[#F3F1EE]"
+                      className="block w-full min-w-0 max-w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs font-mono-num text-[#F3F1EE]"
                     />
                   </label>
-                  <label className="sm:col-span-3 space-y-1 text-xs text-[#A39F99]">
+                  <label className="sm:col-span-6 xl:col-span-3 min-w-0 space-y-1 text-xs text-[#A39F99]">
                     <span>Load Template</span>
                     <select
                       value=""
@@ -576,7 +540,7 @@ export function WorkoutLogView({
                         const found = templates.find((t) => t.id === e.target.value);
                         if (found) loadTemplateIntoSession(found);
                       }}
-                      className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE]"
+                      className="w-full min-w-0 px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE]"
                     >
                       <option value="">Choose split...</option>
                       {templates.map((t) => (
@@ -819,7 +783,7 @@ export function WorkoutLogView({
                 <select
                   value={newExName}
                   onChange={(e) => setNewExName(e.target.value)}
-                  className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE]"
+                  className="flex-1 min-w-[160px] px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE]"
                 >
                   {EXERCISE_LIBRARY.map((lib) => (
                     <option key={lib.name} value={lib.name}>
@@ -832,12 +796,12 @@ export function WorkoutLogView({
                   value={customExName}
                   onChange={(e) => setCustomExName(e.target.value)}
                   placeholder="Or custom exercise..."
-                  className="flex-1 min-w-[160px] px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE] placeholder:text-[#78736D]"
+                  className="flex-1 min-w-[140px] px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE] placeholder:text-[#78736D]"
                 />
                 <select
                   value={newExMuscle}
                   onChange={(e) => setNewExMuscle(e.target.value as MuscleGroup)}
-                  className="px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE]"
+                  className="min-w-0 px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE]"
                 >
                   {MUSCLE_GROUPS.map((mg) => (
                     <option key={mg} value={mg}>
@@ -1030,7 +994,7 @@ export function WorkoutLogView({
           </div>
         )}
 
-        {/* TAB 3: TEMPLATES & AI CRYSTAL BALL COACH */}
+        {/* TAB 3: SPLIT TEMPLATES */}
         {tab === 'templates' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 space-y-5">
@@ -1042,7 +1006,7 @@ export function WorkoutLogView({
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="text-xs text-[#A39F99]">
-                            {tpl.splitType} · {tpl.source === 'ai' ? 'AI Coach' : tpl.source}
+                            {tpl.splitType} · {tpl.source === 'ai' ? 'Maloxie AI' : tpl.source}
                           </div>
                           <h3 className="text-base font-semibold text-[#F3F1EE]">{tpl.name}</h3>
                           {tpl.description && <p className="text-xs text-[#A39F99] mt-1">{tpl.description}</p>}
@@ -1110,7 +1074,7 @@ export function WorkoutLogView({
                     maxLength={100}
                     onChange={(e) => setTplName(e.target.value)}
                     placeholder="Template name (e.g. Upper Body Power)..."
-                    className="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE] placeholder:text-[#78736D]"
+                    className="flex-1 min-w-[160px] px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-xs text-[#F3F1EE] placeholder:text-[#78736D]"
                   />
                   <select
                     value={tplSplit}
@@ -1144,112 +1108,26 @@ export function WorkoutLogView({
               </form>
             </div>
 
-            {/* AI Crystal Ball Coach */}
-            <section className="lg:col-span-5 rounded-3xl glass-board-workout p-5 space-y-4 h-fit">
+            <section className="lg:col-span-5 rounded-3xl glass-board-workout p-5 space-y-3 h-fit">
               <div className="flex items-center gap-2 text-[#E89B3C] font-semibold text-sm">
                 <Sparkles className="w-4 h-4" />
-                <span>Crystal Ball AI Workout Coach</span>
+                <span>Need a data-calibrated split?</span>
               </div>
-              <div className="space-y-2.5 text-xs">
-                <label className="block space-y-1 text-[#A39F99]">
-                  <span>Training Goal</span>
-                  <input
-                    type="text"
-                    value={aiGoal}
-                    onChange={(e) => setAiGoal(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
-                  />
-                </label>
-                <label className="block space-y-1 text-[#A39F99]">
-                  <span>Available Equipment</span>
-                  <input
-                    type="text"
-                    value={aiEquipment}
-                    onChange={(e) => setAiEquipment(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
-                  />
-                </label>
-                <label className="block space-y-1 text-[#A39F99]">
-                  <span>Days per Week</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={7}
-                    value={aiDaysPerWeek}
-                    onChange={(e) => setAiDaysPerWeek(Number(e.target.value))}
-                    className="w-24 px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
-                  />
-                </label>
+              <p className="text-xs text-[#A39F99] leading-relaxed">
+                Maloxie AI reads your logged workouts, muscle-group balance, sleep average, deload status, and PRs to
+                build templates you can launch directly here.
+              </p>
+              {onOpenMaloxieAi && (
                 <ForgeButton
                   size="md"
                   fullWidth
-                  disabled={aiLoading}
-                  tint="#E89B3C"
+                  tint="#ffffff"
                   opacity={0.94}
-                  onClick={handleAskAiCoach}
-                  className="text-[#1A0E04] font-semibold text-xs"
+                  onClick={onOpenMaloxieAi}
+                  className="text-zinc-950 font-semibold text-xs"
                 >
-                  {aiLoading ? 'Building program...' : 'Generate AI Workout Template'}
+                  Open Maloxie AI
                 </ForgeButton>
-              </div>
-
-              {aiError && <p className="text-xs text-rose-300 font-medium">{aiError}</p>}
-
-              {aiResult && (
-                <div className="pt-3 border-t border-white/10 space-y-3">
-                  <div>
-                    <div className="text-xs text-[#E89B3C] font-medium">{aiResult.splitType}</div>
-                    <h3 className="text-base font-semibold text-[#F3F1EE]">{aiResult.templateName}</h3>
-                    <p className="text-xs text-[#A39F99] mt-1 leading-relaxed">{aiResult.coachNote}</p>
-                  </div>
-                  <div className="space-y-2">
-                    {aiResult.exercises?.map((ex, i) => (
-                      <div key={i} className="p-2.5 rounded-2xl bg-white/6 border border-white/12 backdrop-blur-md text-xs space-y-0.5">
-                        <div className="flex justify-between font-medium text-[#F3F1EE]">
-                          <span>{ex.name}</span>
-                          <span className="font-mono-num text-[#E89B3C]">
-                            {ex.targetSets}×{ex.targetReps} · RPE {ex.targetRpe}
-                          </span>
-                        </div>
-                        <div className="text-[#A39F99]">{ex.cue}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <ForgeButton
-                    size="sm"
-                    fullWidth
-                    tint="#2A2012"
-                    opacity={0.9}
-                    onClick={() => {
-                      const validSplit = (
-                        ['Push', 'Pull', 'Legs', 'Full Body', 'Upper', 'Lower', 'Custom'].includes(aiResult.splitType)
-                          ? aiResult.splitType
-                          : 'Custom'
-                      ) as WorkoutTemplateItem['splitType'];
-                      const tpl: WorkoutTemplateItem = {
-                        id: `tpl-ai-${Date.now()}`,
-                        name: (aiResult.templateName || 'AI Strength Split').slice(0, 100),
-                        splitType: validSplit,
-                        description: (aiResult.coachNote || '').slice(0, 300),
-                        source: 'ai',
-                        exercises: (aiResult.exercises || []).map((ex) => ({
-                          name: ex.name,
-                          muscleGroup: (MUSCLE_GROUPS.includes(ex.muscleGroup as MuscleGroup)
-                            ? ex.muscleGroup
-                            : 'Full Body') as MuscleGroup,
-                          targetSets: Number(ex.targetSets) || 3,
-                          targetReps: ex.targetReps || '8-10',
-                          restSeconds: Number(ex.restSeconds) || 120,
-                        })),
-                      };
-                      onSaveTemplate(tpl);
-                      loadTemplateIntoSession(tpl);
-                    }}
-                    className="text-[#F5AD52] text-xs font-semibold"
-                  >
-                    Save &amp; Launch in Logger
-                  </ForgeButton>
-                </div>
               )}
             </section>
           </div>
@@ -1258,7 +1136,7 @@ export function WorkoutLogView({
         {/* TAB 4: PERSONAL RECORDS & GOALS */}
         {tab === 'records' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-7 rounded-3xl glass-board-workout p-5 space-y-4">
+            <section className="lg:col-span-7 min-w-0 rounded-3xl glass-board-workout p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-[#E89B3C]" />
                 <h2 className="text-lg font-semibold text-[#F3F1EE]">Personal Record Ledger</h2>
@@ -1295,7 +1173,7 @@ export function WorkoutLogView({
               </div>
             </section>
 
-            <section className="lg:col-span-5 rounded-3xl glass-board-workout p-5 space-y-4">
+            <section className="lg:col-span-5 min-w-0 rounded-3xl glass-board-workout p-5 space-y-4">
               <div className="flex items-center gap-2">
                 <Target className="w-5 h-5 text-[#E89B3C]" />
                 <h2 className="text-lg font-semibold text-[#F3F1EE]">Strength Milestones</h2>
@@ -1325,13 +1203,13 @@ export function WorkoutLogView({
                   maxLength={120}
                   onChange={(e) => setGoalTitle(e.target.value)}
                   placeholder="Milestone title (e.g. 120 kg Squat for 5)..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE] placeholder:text-[#78736D]"
+                  className="w-full min-w-0 px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE] placeholder:text-[#78736D]"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={goalExercise}
                     onChange={(e) => setGoalExercise(e.target.value)}
-                    className="px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
+                    className="w-full min-w-0 px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
                   >
                     {EXERCISE_LIBRARY.map((ex) => (
                       <option key={ex.name} value={ex.name}>
@@ -1342,34 +1220,43 @@ export function WorkoutLogView({
                   <select
                     value={goalMetric}
                     onChange={(e) => setGoalMetric(e.target.value as TrainingGoalItem['metricType'])}
-                    className="px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
+                    className="w-full min-w-0 px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
                   >
                     <option value="weight">Working Weight</option>
                     <option value="e1rm">Estimated 1RM</option>
                     <option value="volume">Session Volume</option>
                   </select>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <input
-                    type="number"
-                    value={goalStart}
-                    onChange={(e) => setGoalStart(e.target.value)}
-                    placeholder={`Start (${preferredWeightUnit})`}
-                    className="px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
-                  />
-                  <input
-                    type="number"
-                    value={goalTarget}
-                    onChange={(e) => setGoalTarget(e.target.value)}
-                    placeholder={`Target (${preferredWeightUnit})`}
-                    className="px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
-                  />
-                  <input
-                    type="date"
-                    value={goalDate}
-                    onChange={(e) => setGoalDate(e.target.value)}
-                    className="px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
-                  />
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="min-w-0 space-y-1 text-[#A39F99]">
+                    <span>Start ({preferredWeightUnit})</span>
+                    <input
+                      type="number"
+                      value={goalStart}
+                      onChange={(e) => setGoalStart(e.target.value)}
+                      placeholder={`Start (${preferredWeightUnit})`}
+                      className="w-full min-w-0 px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
+                    />
+                  </label>
+                  <label className="min-w-0 space-y-1 text-[#A39F99]">
+                    <span>Target ({preferredWeightUnit})</span>
+                    <input
+                      type="number"
+                      value={goalTarget}
+                      onChange={(e) => setGoalTarget(e.target.value)}
+                      placeholder={`Target (${preferredWeightUnit})`}
+                      className="w-full min-w-0 px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
+                    />
+                  </label>
+                  <label className="col-span-2 min-w-0 space-y-1 text-[#A39F99]">
+                    <span>Target Date</span>
+                    <input
+                      type="date"
+                      value={goalDate}
+                      onChange={(e) => setGoalDate(e.target.value)}
+                      className="block w-full min-w-0 max-w-full px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 font-mono-num text-[#F3F1EE]"
+                    />
+                  </label>
                 </div>
                 <ForgeButton
                   type="submit"

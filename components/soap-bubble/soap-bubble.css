@@ -1,3 +1,4 @@
+@layer components {
 .soap-bubble-surface,
 .soap-bubble-toggle,
 .soap-bubble-slider {
@@ -438,4 +439,5 @@
   :where(:root:not([data-theme='light'])) .soap-bubble-surface:not([data-soap-bubble-ready]) {
     background: var(--soap-bubble-fallback-palette), rgb(255 255 255 / 0.08);
   }
+}
 }

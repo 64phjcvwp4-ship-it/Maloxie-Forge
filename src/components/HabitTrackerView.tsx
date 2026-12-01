@@ -13,7 +13,6 @@ import type { HabitCategory, HabitItem } from '../types/forge';
 import { getTodayIso } from '../data/seedData';
 import { ForgeButton } from './ForgeButton';
 import AnimatedContent from '@/components/AnimatedContent';
-import { postAiJson } from '../lib/aiClient';
 
 interface HabitTrackerViewProps {
   habits: HabitItem[];
@@ -30,6 +29,7 @@ interface HabitTrackerViewProps {
     patch: Pick<HabitItem, 'name' | 'category' | 'notes' | 'tags' | 'reminderTime' | 'color'>,
   ) => void;
   onDeleteHabit: (habitId: string) => void;
+  onOpenMaloxieAi?: () => void;
 }
 
 const CATEGORIES: ('All' | HabitCategory)[] = [
@@ -49,6 +49,7 @@ export function HabitTrackerView({
   onUpdateHabitStatus,
   onUpdateHabitDetails,
   onDeleteHabit,
+  onOpenMaloxieAi,
 }: HabitTrackerViewProps) {
   const today = getTodayIso();
 
@@ -66,16 +67,6 @@ export function HabitTrackerView({
   // Detail Editor Inputs
   const [noteInput, setNoteInput] = useState('');
   const [tagInput, setTagInput] = useState('');
-
-  // AI Habit Coach
-  const [focusGoal, setFocusGoal] = useState('');
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [aiInsights, setAiInsights] = useState<{
-    summary?: string;
-    recommendations?: { title: string; action: string; cue: string }[];
-    suggestedHabit?: { name: string; category: string; reminderTime: string };
-  } | null>(null);
 
   const [reminderStatus, setReminderStatus] = useState<string | null>(null);
 
@@ -165,35 +156,8 @@ export function HabitTrackerView({
     );
   };
 
-  const handleAskHabitCoach = async () => {
-    setAiLoading(true);
-    setAiError(null);
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = await postAiJson<any>(
-        '/api/ai/habit-insights',
-        {
-          focusGoal,
-          habits: habits.map((h) => ({
-            name: h.name,
-            category: h.category,
-            streak: h.streak,
-            completedToday: h.completedToday,
-            reminderTime: h.reminderTime,
-          })),
-        },
-        'Could not generate habit insights.',
-      );
-      setAiInsights(data);
-    } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Request failed');
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
   return (
-    <div data-theme="dark" className="h-full overflow-y-auto bg-transparent text-[#F5F3FF] dark-scheme">
+    <div data-theme="dark" className="h-full overflow-y-auto overflow-x-hidden bg-transparent text-[#F5F3FF] dark-scheme">
       <AnimatedContent
         trigger="mount"
         distance={16}
@@ -215,7 +179,7 @@ export function HabitTrackerView({
               Daily Rituals &amp; Streaks
             </h1>
             <p className="text-sm text-[#B8B0D4] max-w-xl">
-              Check off daily routines, protect momentum with streak freezes, attach context notes, and get AI cue-stacking guidance.
+              Check off daily routines, protect momentum with streak freezes, and attach context notes.
             </p>
           </div>
 
@@ -242,6 +206,18 @@ export function HabitTrackerView({
               <Bell className="w-3.5 h-3.5 text-[#C4B5FD]" />
               Enable Alerts
             </ForgeButton>
+            {onOpenMaloxieAi && (
+              <ForgeButton
+                size="md"
+                tint="#ffffff"
+                opacity={0.94}
+                onClick={onOpenMaloxieAi}
+                className="text-xs font-semibold text-zinc-950 whitespace-nowrap shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Maloxie AI</span>
+              </ForgeButton>
+            )}
           </div>
         </header>
 
@@ -402,12 +378,12 @@ export function HabitTrackerView({
                   maxLength={80}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="Habit name (e.g. 20 min mobility flow)..."
-                  className="sm:col-span-6 px-3 py-2 rounded-lg bg-[#261F3F] border border-violet-300/15 text-[#F5F3FF] placeholder:text-[#8E84B2]"
+                  className="sm:col-span-6 min-w-0 w-full px-3 py-2 rounded-lg bg-[#261F3F] border border-violet-300/15 text-[#F5F3FF] placeholder:text-[#8E84B2]"
                 />
                 <select
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value as HabitCategory)}
-                  className="sm:col-span-3 px-2.5 py-2 rounded-lg bg-[#261F3F] border border-violet-300/15 text-[#F5F3FF]"
+                  className="sm:col-span-3 min-w-0 w-full px-2.5 py-2 rounded-lg bg-[#261F3F] border border-violet-300/15 text-[#F5F3FF]"
                 >
                   {CATEGORIES.filter((c) => c !== 'All').map((c) => (
                     <option key={c} value={c}>
@@ -419,7 +395,7 @@ export function HabitTrackerView({
                   type="time"
                   value={newReminder}
                   onChange={(e) => setNewReminder(e.target.value)}
-                  className="sm:col-span-3 px-2.5 py-2 rounded-lg bg-[#261F3F] border border-violet-300/15 font-mono-num text-[#F5F3FF]"
+                  className="sm:col-span-3 min-w-0 w-full px-2.5 py-2 rounded-lg bg-[#261F3F] border border-violet-300/15 font-mono-num text-[#F5F3FF]"
                 />
               </div>
 
@@ -460,8 +436,8 @@ export function HabitTrackerView({
             </form>
           </div>
 
-          {/* Right: Selected Habit Notes/Tags + AI Habit Coach */}
-          <div className="lg:col-span-5 space-y-5">
+          {/* Right: Selected Habit Notes & Tags */}
+          <div className="lg:col-span-5 min-w-0 space-y-5">
             {selectedHabit && (
               <section className="rounded-3xl glass-board-habits p-5 space-y-4 text-xs">
                 <div className="flex items-start justify-between gap-2">
@@ -502,14 +478,14 @@ export function HabitTrackerView({
                       });
                       setTagInput('');
                     }}
-                    className="flex gap-2"
+                    className="flex flex-wrap sm:flex-nowrap gap-2"
                   >
                     <input
                       type="text"
                       value={tagInput}
                       onChange={(e) => setTagInput(e.target.value)}
                       placeholder="Add tag..."
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#261F3F] border border-violet-300/15 text-[#F5F3FF] placeholder:text-[#8E84B2]"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[#261F3F] border border-violet-300/15 text-[#F5F3FF] placeholder:text-[#8E84B2]"
                     />
                     <ForgeButton
                       type="submit"
@@ -563,14 +539,14 @@ export function HabitTrackerView({
                       });
                       setNoteInput('');
                     }}
-                    className="flex gap-2"
+                    className="flex flex-wrap sm:flex-nowrap gap-2"
                   >
                     <input
                       type="text"
                       value={noteInput}
                       onChange={(e) => setNoteInput(e.target.value)}
                       placeholder="Add cue or implementation note..."
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#261F3F] border border-violet-300/15 text-[#F5F3FF] placeholder:text-[#8E84B2]"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[#261F3F] border border-violet-300/15 text-[#F5F3FF] placeholder:text-[#8E84B2]"
                     />
                     <ForgeButton
                       type="submit"
@@ -593,88 +569,6 @@ export function HabitTrackerView({
                 </div>
               </section>
             )}
-
-            {/* AI Habit Coach */}
-            <section className="rounded-3xl glass-board-habits p-5 space-y-3 text-xs">
-              <div className="flex items-center gap-2 text-[#C4B5FD] font-semibold text-sm">
-                <Sparkles className="w-4 h-4" />
-                <span>AI Habit Coach</span>
-              </div>
-              <input
-                type="text"
-                value={focusGoal}
-                onChange={(e) => setFocusGoal(e.target.value)}
-                placeholder="Focus area (e.g. Better evening wind-down)..."
-                className="w-full px-3 py-2 rounded-lg bg-[#261F3F] border border-violet-300/15 text-[#F5F3FF] placeholder:text-[#8E84B2]"
-              />
-              <ForgeButton
-                size="md"
-                fullWidth
-                disabled={aiLoading}
-                tint="#A78BFA"
-                opacity={0.94}
-                onClick={handleAskHabitCoach}
-                className="text-[#140E24] font-semibold"
-              >
-                {aiLoading ? 'Analyzing streaks...' : 'Get Cue-Stacking Insights'}
-              </ForgeButton>
-
-              {aiError && <p className="text-rose-300 font-medium">{aiError}</p>}
-
-              {aiInsights && (
-                <div className="pt-3 border-t border-violet-300/15 space-y-3">
-                  {aiInsights.summary && (
-                    <p className="text-[#E9E4FF] leading-relaxed">{aiInsights.summary}</p>
-                  )}
-                  {aiInsights.recommendations?.map((rec, i) => (
-                    <div key={i} className="p-3 rounded-2xl bg-white/6 border border-violet-200/15 backdrop-blur-md space-y-1">
-                      <div className="font-semibold text-[#F5F3FF]">{rec.title}</div>
-                      <div className="text-[#B8B0D4]">{rec.action}</div>
-                      <div className="text-[#C4B5FD] font-medium">Cue: {rec.cue}</div>
-                    </div>
-                  ))}
-                  {aiInsights.suggestedHabit?.name && (
-                    <div className="p-3 rounded-xl bg-[#261F3F] border border-[#A78BFA]/40 flex items-center justify-between gap-2">
-                      <div>
-                        <div className="font-semibold text-[#F5F3FF]">{aiInsights.suggestedHabit.name}</div>
-                        <div className="text-[#B8B0D4]">
-                          {aiInsights.suggestedHabit.category} · {aiInsights.suggestedHabit.reminderTime || '08:00'}
-                        </div>
-                      </div>
-                      <ForgeButton
-                        size="xs"
-                        tint="#A78BFA"
-                        opacity={0.94}
-                        onClick={() => {
-                          const cat = CATEGORIES.includes(aiInsights.suggestedHabit?.category as HabitCategory)
-                            ? (aiInsights.suggestedHabit?.category as HabitCategory)
-                            : 'Focus';
-                          const rem = aiInsights.suggestedHabit?.reminderTime || '08:00';
-                          onCreateHabit({
-                            id: `hab-ai-${Date.now()}`,
-                            name: (aiInsights.suggestedHabit?.name || 'Daily Habit').slice(0, 80),
-                            category: cat,
-                            streak: 0,
-                            streakFreeze: 2,
-                            frozenToday: false,
-                            completedToday: false,
-                            history: [false, false, false, false, false, false, false],
-                            notes: [],
-                            tags: ['coach'],
-                            lastActiveDate: today,
-                            reminderTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(rem) ? rem : '08:00',
-                            color: '#a78bfa',
-                          });
-                        }}
-                        className="text-[#140E24] font-semibold shrink-0"
-                      >
-                        + Add Habit
-                      </ForgeButton>
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
           </div>
         </div>
       </AnimatedContent>

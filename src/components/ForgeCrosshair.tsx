@@ -3,6 +3,7 @@ import type { ToolId } from '../types/forge';
 
 const CROSSHAIR_COLORS: Record<ToolId, string> = {
   home: '#09090b',
+  ai: '#09090b',
   planner: '#7F011F',
   meals: '#A84A28',
   workout: '#E89B3C',

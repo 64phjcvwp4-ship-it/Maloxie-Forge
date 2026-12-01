@@ -6,6 +6,7 @@ import {
   Dumbbell,
   Flame,
   Scale,
+  Sparkles,
   TrendingUp,
   Utensils,
 } from 'lucide-react';
@@ -102,6 +103,16 @@ export function ForgeHome({
     icon: typeof BookOpen;
   }[] = [
     {
+      id: 'ai',
+      title: 'Maloxie AI',
+      kicker: 'Built-In Data Intelligence',
+      description:
+        'One unified assistant reading your live study blocks, macro deficits, PRs, body trends, and habit streaks.',
+      metricLabel: 'Coverage · Engine',
+      metricValue: 'All 5 Modules · Built-in',
+      icon: Sparkles,
+    },
+    {
       id: 'planner',
       title: 'Study Planner',
       kicker: 'Academic Studio',
@@ -124,9 +135,9 @@ export function ForgeHome({
     {
       id: 'workout',
       title: 'Workout Log',
-      kicker: 'Strength & Crystal Ball AI',
+      kicker: 'Strength & Overload',
       description:
-        'Progressive overload set logger, live rest timer, auto-detected PRs & e1RM, deload toggles, and AI coaching.',
+        'Progressive overload set logger, live rest timer, auto-detected PRs & e1RM, deload toggles, and split templates.',
       metricLabel: 'Latest session',
       metricValue: latestWorkout
         ? `${Math.round(latestWorkout.totalVolumeKg).toLocaleString()} kg · ${latestWorkout.totalSets} sets`
@@ -150,7 +161,7 @@ export function ForgeHome({
       title: 'Habit Tracker',
       kicker: 'Daily Rituals & Streaks',
       description:
-        '7-day consistency grid, streak freeze tokens, custom notes & tags, local reminders, and AI habit coaching.',
+        '7-day consistency grid, streak freeze tokens, custom notes & tags, local reminders, and daily streak tracking.',
       metricLabel: 'Completed today',
       metricValue: `${habitsDoneToday}/${habits.length} · ${topStreak}d top streak`,
       icon: Flame,
@@ -158,7 +169,7 @@ export function ForgeHome({
   ];
 
   return (
-    <div data-theme="light" className="h-full overflow-y-auto px-5 py-7 sm:px-9 sm:py-9 bg-transparent text-zinc-950">
+    <div data-theme="light" className="h-full overflow-y-auto overflow-x-hidden px-5 py-7 sm:px-9 sm:py-9 bg-transparent text-zinc-950">
       <AnimatedContent
         trigger="mount"
         distance={16}
@@ -241,13 +252,23 @@ export function ForgeHome({
                 </div>
               </div>
 
-              <div className="pt-1">
+              <div className="pt-1 flex flex-wrap items-center gap-2.5">
                 <ForgeButton
                   size="sm"
                   tint="#ffffff"
                   opacity={0.94}
-                  onClick={() => onOpenTool('planner')}
+                  onClick={() => onOpenTool('ai')}
                   className="text-zinc-950 font-semibold text-xs whitespace-nowrap"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Ask Maloxie AI</span>
+                </ForgeButton>
+                <ForgeButton
+                  size="sm"
+                  tint="#27272a"
+                  opacity={0.9}
+                  onClick={() => onOpenTool('planner')}
+                  className="text-white font-semibold text-xs whitespace-nowrap"
                 >
                   <span>Open Study Planner</span>
                   <ArrowRight className="w-3.5 h-3.5" />

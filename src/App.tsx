@@ -22,6 +22,7 @@ import {
   LogOut,
   Menu,
   Scale,
+  Sparkles,
   Utensils,
   X,
 } from 'lucide-react';
@@ -71,12 +72,15 @@ import { MealPlannerView } from './components/MealPlannerView';
 import { calcE1RM, WorkoutLogView } from './components/WorkoutLogView';
 import { BodyProgressView } from './components/BodyProgressView';
 import { HabitTrackerView } from './components/HabitTrackerView';
+import { MaloxieAIView } from './components/MaloxieAIView';
+import type { MaloxieScope } from './lib/maloxieAi';
 import { ForgeButton, ForgeIconButton } from './components/ForgeButton';
 import { ForgeBackground } from './components/ForgeBackground';
 import { ForgeCrosshair } from './components/ForgeCrosshair';
 
 const NAV_ITEMS: { id: ToolId; label: string; icon: typeof Home; activeTint: string }[] = [
   { id: 'home', label: 'Home', icon: Home, activeTint: '#09090b' },
+  { id: 'ai', label: 'Maloxie AI', icon: Sparkles, activeTint: '#09090b' },
   { id: 'planner', label: 'Study Planner', icon: BookOpen, activeTint: '#7F011F' },
   { id: 'meals', label: 'Meal Planner', icon: Utensils, activeTint: '#A84A28' },
   { id: 'workout', label: 'Workout Log', icon: Dumbbell, activeTint: '#d97706' },
@@ -95,6 +99,13 @@ const TOPBAR_THEMES: Record<
   }
 > = {
   home: {
+    barClass: 'bg-white/48 border-zinc-200/60 text-zinc-950',
+    subtitleClass: 'text-zinc-500',
+    buttonTint: '#ffffff',
+    buttonTextClass: 'text-zinc-950',
+    dark: false,
+  },
+  ai: {
     barClass: 'bg-white/48 border-zinc-200/60 text-zinc-950',
     subtitleClass: 'text-zinc-500',
     buttonTint: '#ffffff',
@@ -161,6 +172,7 @@ function stripUndefined<T>(value: T): T {
 
 export default function App() {
   const [activeTool, setActiveTool] = useState<ToolId>('home');
+  const [aiScope, setAiScope] = useState<MaloxieScope>('all');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Auth State
@@ -609,7 +621,16 @@ export default function App() {
   const topbarTheme = TOPBAR_THEMES[activeTool];
 
   const selectTool = (tool: ToolId) => {
+    if (tool === 'ai' && activeTool !== 'ai') {
+      setAiScope('all');
+    }
     setActiveTool(tool);
+    setMobileMenuOpen(false);
+  };
+
+  const openMaloxieAi = (scope: MaloxieScope) => {
+    setAiScope(scope);
+    setActiveTool('ai');
     setMobileMenuOpen(false);
   };
 
@@ -805,12 +826,54 @@ export default function App() {
             />
           )}
 
+          {activeTool === 'ai' && (
+            <MaloxieAIView
+              initialScope={aiScope}
+              snapshot={{
+                studyState,
+                mealState,
+                workouts,
+                workoutTemplates,
+                personalRecords,
+                trainingGoals,
+                weightLogs,
+                measurementLogs,
+                clothingSizes,
+                bodyWins,
+                bodyGoals,
+                habits,
+                preferredWeightUnit,
+                bodyUnitSystem,
+                activeDeloadWeek,
+              }}
+              onOpenTool={selectTool}
+              onUpdateStudy={handleStudyChange}
+              onUpdateMeal={handleMealChange}
+              onSaveWorkoutTemplate={(tpl) =>
+                void createColItem('workoutTemplates', tpl, setWorkoutTemplates)
+              }
+              onCreateHabit={(habit) => void createColItem('habits', habit, setHabits)}
+              onToggleDeloadWeek={(active) => {
+                setActiveDeloadWeek(active);
+                void updateRootWorkspace({ activeDeloadWeek: active });
+              }}
+            />
+          )}
+
           {activeTool === 'planner' && (
-            <StudyPlannerView state={studyState} onChange={handleStudyChange} />
+            <StudyPlannerView
+              state={studyState}
+              onChange={handleStudyChange}
+              onOpenMaloxieAi={() => openMaloxieAi('planner')}
+            />
           )}
 
           {activeTool === 'meals' && (
-            <MealPlannerView state={mealState} onChange={handleMealChange} />
+            <MealPlannerView
+              state={mealState}
+              onChange={handleMealChange}
+              onOpenMaloxieAi={() => openMaloxieAi('meals')}
+            />
           )}
 
           {activeTool === 'workout' && (
@@ -857,6 +920,7 @@ export default function App() {
                 }
               }}
               onDeleteGoal={(id) => void deleteColItem('trainingGoals', id, setTrainingGoals)}
+              onOpenMaloxieAi={() => openMaloxieAi('workout')}
             />
           )}
 
@@ -909,6 +973,7 @@ export default function App() {
               onDeleteBodyWin={(id) => void deleteColItem('bodyWins', id, setBodyWins)}
               onAddPhotoSet={(item) => void createColItem('photoSets', item, setPhotoSets, false)}
               onDeletePhotoSet={(id) => void deleteColItem('photoSets', id, setPhotoSets)}
+              onOpenMaloxieAi={() => openMaloxieAi('body')}
             />
           )}
 
@@ -959,6 +1024,7 @@ export default function App() {
                 }
               }}
               onDeleteHabit={(id) => void deleteColItem('habits', id, setHabits)}
+              onOpenMaloxieAi={() => openMaloxieAi('habits')}
             />
           )}
         </div>

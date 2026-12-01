@@ -15,6 +15,12 @@ export const TOOL_BACKGROUNDS: Record<ToolId, BackgroundThemeConfig> = {
     lightMode: true,
     opacity: 0.28,
   },
+  ai: {
+    backgroundColor: '#ffffff',
+    colors: ['#09090b', '#3f3f46', '#a1a1aa'],
+    lightMode: true,
+    opacity: 0.24,
+  },
   planner: {
     backgroundColor: '#FBF6E8',
     colors: ['#7F011F', '#A3334B', '#2D5F4E'],

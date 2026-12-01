@@ -45,9 +45,27 @@
     text-wrap: balance;
   }
 
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
   input[type="date"],
   input[type="time"] {
     color-scheme: light;
+    min-width: 0;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    overflow: hidden;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value {
+    text-align: left;
   }
 
   .dark-scheme input[type="date"],
@@ -390,6 +408,7 @@
 }
 
 /* Subtle glass button proportions, hover micro-feedback, and alignment modifiers */
+@layer components {
 :where(.soap-bubble-button.forge-btn-subtle) {
   font-weight: 500;
   letter-spacing: -0.005em;
@@ -470,4 +489,5 @@
 .soap-bubble-icon-button.soap-bubble-button.forge-icon-md svg {
   width: 1rem;
   height: 1rem;
+}
 }

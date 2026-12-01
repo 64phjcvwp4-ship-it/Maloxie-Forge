@@ -1,4 +1,4 @@
-export type ToolId = 'home' | 'planner' | 'meals' | 'workout' | 'body' | 'habits';
+export type ToolId = 'home' | 'ai' | 'planner' | 'meals' | 'workout' | 'body' | 'habits';
 
 export interface UserWorkspaceDoc {
   ownerId: string;

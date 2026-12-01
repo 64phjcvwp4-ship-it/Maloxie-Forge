@@ -26,11 +26,11 @@ import {
 } from '../data/seedData';
 import { ForgeButton, ForgeIconButton } from './ForgeButton';
 import AnimatedContent from '@/components/AnimatedContent';
-import { postAiJson } from '../lib/aiClient';
 
 interface MealPlannerViewProps {
   state: MealPlannerState;
   onChange: (next: MealPlannerState) => void;
+  onOpenMaloxieAi?: () => void;
 }
 
 type MealTab = 'calendar' | 'recipes' | 'groceries' | 'nutrition';
@@ -42,7 +42,7 @@ const PREP_STEPS = [
   { id: 'prep-4', title: 'Pre-portion overnight oats & chia jars for 3 mornings', mins: 10 },
 ];
 
-export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
+export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlannerViewProps) {
   const today = getTodayIso();
   const monday = getMondayIso(today);
 
@@ -66,12 +66,6 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
   const [manualName, setManualName] = useState('');
   const [manualQty, setManualQty] = useState('1 unit');
   const [manualPrice, setManualPrice] = useState('4.50');
-
-  // AI Meal Architect
-  const [aiCraving, setAiCraving] = useState('');
-  const [aiSlot, setAiSlot] = useState<MealRecipe['category']>('Dinner');
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiError, setAiError] = useState<string | null>(null);
 
   const allRecipes = useMemo(
     () => [...BUILT_IN_RECIPES, ...state.customRecipes],
@@ -195,68 +189,8 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
     setSlotPicker(null);
   };
 
-  const handleGenerateAiMeal = async () => {
-    setAiLoading(true);
-    setAiError(null);
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = await postAiJson<any>(
-        '/api/ai/meal-suggest',
-        {
-          craving: aiCraving || 'High-protein, wholesome Mediterranean-style meal',
-          mealSlot: aiSlot,
-          targetCalories: Math.round(state.targets.calories / 3.5),
-          targetProtein: Math.round(state.targets.protein / 3.5),
-        },
-        'Failed to generate recipe.',
-      );
-
-      const newRecipe: MealRecipe = {
-        id: `rec-ai-${Date.now()}`,
-        title: data.title || 'Custom Culinary Bowl',
-        category: (['Breakfast', 'Lunch', 'Dinner', 'Snack'].includes(data.category)
-          ? data.category
-          : aiSlot) as MealRecipe['category'],
-        description: data.description || 'Tailored to your daily calorie and protein targets.',
-        image: '/assets/aistudio/recipe_salmon_bowl_1795692436896_10a8e16b.jpg',
-        prepMinutes: Number(data.prepMinutes) || 10,
-        cookMinutes: Number(data.cookMinutes) || 15,
-        servings: Number(data.servings) || 2,
-        calories: Number(data.calories) || 520,
-        protein: Number(data.protein) || 38,
-        carbs: Number(data.carbs) || 46,
-        fat: Number(data.fat) || 18,
-        batchFriendly: true,
-        ingredients: Array.isArray(data.ingredients) && data.ingredients.length > 0
-          ? data.ingredients.map((i: RecipeIngredient) => ({
-              name: i.name || 'Whole food ingredient',
-              qty: Number(i.qty) || 100,
-              unit: i.unit || 'g',
-              aisle: (['Produce', 'Protein', 'Pantry', 'Dairy', 'Bakery', 'Spices'].includes(i.aisle)
-                ? i.aisle
-                : 'Pantry') as RecipeIngredient['aisle'],
-              estimatedUsd: Number(i.estimatedUsd) || 2,
-            }))
-          : [{ name: 'Seasonal produce & protein', qty: 300, unit: 'g', aisle: 'Produce', estimatedUsd: 4 }],
-        steps: Array.isArray(data.steps) && data.steps.length > 0 ? data.steps : ['Prep ingredients and cook until tender.'],
-      };
-
-      onChange({
-        ...state,
-        customRecipes: [newRecipe, ...state.customRecipes],
-        favoriteIds: [newRecipe.id, ...state.favoriteIds],
-      });
-      setSelectedRecipe(newRecipe);
-      setAiCraving('');
-    } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Request failed');
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
   return (
-    <div data-theme="light" className="h-full overflow-y-auto bg-transparent text-[#1E261B]">
+    <div data-theme="light" className="h-full overflow-y-auto overflow-x-hidden bg-transparent text-[#1E261B]">
       <AnimatedContent
         trigger="mount"
         distance={16}
@@ -308,6 +242,18 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
               <Plus className="w-3.5 h-3.5" />
               Add Custom Meal
             </ForgeButton>
+            {onOpenMaloxieAi && (
+              <ForgeButton
+                size="md"
+                tint="#09090b"
+                opacity={0.92}
+                onClick={onOpenMaloxieAi}
+                className="text-white text-xs font-semibold whitespace-nowrap shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Maloxie AI
+              </ForgeButton>
+            )}
           </div>
         </header>
 
@@ -449,7 +395,7 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
         {/* RECIPE LIBRARY */}
         {tab === 'recipes' && (
           <div className="space-y-6">
-            {/* AI Recipe Generator + Filter Bar */}
+            {/* Filter Bar */}
             <div className="rounded-3xl glass-board-meals p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-1.5">
                 {['All', 'Favorites', 'Breakfast', 'Lunch', 'Dinner', 'Snack'].map((cat) => (
@@ -475,44 +421,6 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
                 placeholder="Search recipes..."
                 className="px-3.5 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B] placeholder:text-[#525E4C]/70 w-full lg:w-64"
               />
-            </div>
-
-            {/* AI Meal Architect */}
-            <div className="rounded-3xl glass-board-meals p-5 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#A84A28]">
-                <Sparkles className="w-4 h-4" />
-                <span>AI Recipe Architect</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <select
-                  value={aiSlot}
-                  onChange={(e) => setAiSlot(e.target.value as MealRecipe['category'])}
-                  className="px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
-                >
-                  <option value="Breakfast">Breakfast</option>
-                  <option value="Lunch">Lunch</option>
-                  <option value="Dinner">Dinner</option>
-                  <option value="Snack">Snack</option>
-                </select>
-                <input
-                  type="text"
-                  value={aiCraving}
-                  onChange={(e) => setAiCraving(e.target.value)}
-                  placeholder="Describe craving, dietary note, or ingredients on hand..."
-                  className="flex-1 min-w-[220px] px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
-                />
-                <ForgeButton
-                  size="sm"
-                  disabled={aiLoading}
-                  tint="#A84A28"
-                  opacity={0.92}
-                  onClick={handleGenerateAiMeal}
-                  className="text-white text-xs font-semibold whitespace-nowrap shrink-0"
-                >
-                  {aiLoading ? 'Creating...' : 'Create AI Recipe'}
-                </ForgeButton>
-              </div>
-              {aiError && <p className="text-xs text-rose-700">{aiError}</p>}
             </div>
 
             {/* Custom Recipe Form */}
@@ -705,7 +613,7 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
         {/* SMART GROCERY LIST */}
         {tab === 'groceries' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-8 rounded-3xl glass-board-meals p-5 space-y-4">
+            <section className="lg:col-span-8 min-w-0 rounded-3xl glass-board-meals p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <ShoppingBasket className="w-5 h-5 text-[#A84A28]" />
@@ -785,7 +693,7 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
               </div>
             </section>
 
-            <section className="lg:col-span-4 rounded-3xl glass-board-meals p-5 space-y-4">
+            <section className="lg:col-span-4 min-w-0 rounded-3xl glass-board-meals p-5 space-y-4">
               <h2 className="text-lg font-semibold text-[#1E261B]">Extra Household Items</h2>
               <form
                 onSubmit={(e) => {
@@ -814,15 +722,15 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
                   value={manualName}
                   onChange={(e) => setManualName(e.target.value)}
                   placeholder="Coffee beans, paper towels..."
-                  className="w-full px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
+                  className="w-full min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
                 />
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="text"
                     value={manualQty}
                     onChange={(e) => setManualQty(e.target.value)}
                     placeholder="Qty"
-                    className="flex-1 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
+                    className="flex-1 min-w-[84px] px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
                   />
                   <input
                     type="number"
@@ -830,14 +738,14 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
                     value={manualPrice}
                     onChange={(e) => setManualPrice(e.target.value)}
                     placeholder="USD"
-                    className="w-20 px-2.5 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
+                    className="w-20 min-w-0 px-2.5 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
                   />
                   <ForgeButton
                     type="submit"
                     size="sm"
                     tint="#A84A28"
                     opacity={0.92}
-                    className="text-white text-xs font-semibold shrink-0"
+                    className="text-white text-xs font-semibold whitespace-nowrap shrink-0"
                   >
                     Add
                   </ForgeButton>
@@ -857,11 +765,11 @@ export function MealPlannerView({ state, onChange }: MealPlannerViewProps) {
                           ),
                         })
                       }
-                      className={`text-left ${m.checked ? 'line-through text-[#525E4C]/55' : 'text-[#1E261B]'}`}
+                      className={`text-left min-w-0 flex-1 break-words ${m.checked ? 'line-through text-[#525E4C]/55' : 'text-[#1E261B]'}`}
                     >
                       {m.name} ({m.qty})
                     </button>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <span className="font-mono-num text-[#3C4637]">{formatMoney(m.estimatedUsd)}</span>
                       <button
                         type="button"
