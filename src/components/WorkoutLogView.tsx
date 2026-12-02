@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Activity,
@@ -37,6 +37,7 @@ import type {
   WorkoutTemplateItem,
 } from '../types/forge';
 import { EXERCISE_LIBRARY, formatShortDate, getTodayIso } from '../data/seedData';
+import { sendForgeNotification } from '../lib/notifications';
 import { ForgeButton, ForgeIconButton } from './ForgeButton';
 import AnimatedContent from '@/components/AnimatedContent';
 
@@ -202,19 +203,50 @@ export function WorkoutLogView({
   const [goalTarget, setGoalTarget] = useState('120');
   const [goalDate, setGoalDate] = useState(today);
 
+  const restEndAtRef = useRef<number | null>(null);
+  const restLabelRef = useRef(restLabel);
+  restLabelRef.current = restLabel;
+
   useEffect(() => {
-    if (!restRunning) return;
-    if (restRemaining <= 0) {
-      setRestRunning(false);
-      setRestExpiredOpen(true);
-      playRestDoneChime();
+    if (!restRunning) {
+      restEndAtRef.current = null;
       return;
     }
-    const id = window.setTimeout(() => {
-      setRestRemaining((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => window.clearTimeout(id);
-  }, [restRunning, restRemaining]);
+
+    if (restEndAtRef.current === null) {
+      restEndAtRef.current = Date.now() + Math.max(1, restRemaining) * 1000;
+    }
+
+    const tick = () => {
+      if (restEndAtRef.current === null) return;
+      const remaining = Math.max(0, Math.ceil((restEndAtRef.current - Date.now()) / 1000));
+      setRestRemaining(remaining);
+      if (remaining <= 0) {
+        restEndAtRef.current = null;
+        setRestRunning(false);
+        setRestExpiredOpen(true);
+        playRestDoneChime();
+        void sendForgeNotification({
+          title: 'Rest Time Is Up',
+          body: `${restLabelRef.current} rest timer finished — ready for your next set.`,
+          tag: 'workout-rest-done',
+          tool: 'workout',
+        });
+      }
+    };
+
+    tick();
+    const intervalId = window.setInterval(tick, 500);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restRunning]);
 
   useEffect(() => {
     if (!restExpiredOpen) return;
@@ -228,8 +260,10 @@ export function WorkoutLogView({
   }, [restExpiredOpen]);
 
   const startRestTimer = (seconds: number, exerciseName: string) => {
+    const safeSeconds = Math.max(15, seconds);
+    restEndAtRef.current = Date.now() + safeSeconds * 1000;
     setRestExpiredOpen(false);
-    setRestRemaining(Math.max(15, seconds));
+    setRestRemaining(safeSeconds);
     setRestLabel(exerciseName);
     setRestRunning(true);
   };

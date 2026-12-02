@@ -14,7 +14,10 @@ import {
  * Tiling 3D gradient noise (Perlin, quintic fade) sampled on a grid, for the
  * film's swirls. Gradients wrap every soapBubbleNoisePeriod cells.
  */
+let cachedNoiseVolume: Uint8Array | null = null;
+
 function noiseVolume() {
+  if (cachedNoiseVolume) return cachedNoiseVolume;
   const period = soapBubbleNoisePeriod;
   const size = soapBubbleNoiseSize;
   let state = 0x2545f491;
@@ -71,6 +74,7 @@ function noiseVolume() {
         }
         volume[index++] = Math.round(Math.min(1, Math.max(0, 0.5 + 0.5 * value * 1.6)) * 255);
       }
+  cachedNoiseVolume = volume;
   return volume;
 }
 
@@ -329,8 +333,11 @@ function releaseOwnContext(canvas: HTMLCanvasElement) {
  * keeps the context it was first given, so a surface mounted on it again
  * (as React does in development) takes that context back.
  */
-export function soapBubbleOwnContext(canvas: HTMLCanvasElement): SoapBubbleContext | null {
-  if (!ownContexts) return null;
+export function soapBubbleOwnContext(
+  canvas: HTMLCanvasElement,
+  allowOwn = true,
+): SoapBubbleContext | null {
+  if (!ownContexts || !allowOwn) return null;
   const existing = ownContextsInUse.get(canvas);
   if (existing) return existing;
   for (const used of ownContextsInUse.keys()) if (!used.isConnected) releaseOwnContext(used);

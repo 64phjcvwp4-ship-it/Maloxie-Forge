@@ -24,6 +24,7 @@ export interface FluxLinesProps extends Omit<HTMLAttributes<HTMLDivElement>, 'co
   backgroundColor?: string;
   paused?: boolean;
   dpr?: number;
+  maxFps?: number;
   mixBlendMode?: CSSProperties['mixBlendMode'];
 }
 

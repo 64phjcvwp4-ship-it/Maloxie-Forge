@@ -31,7 +31,7 @@ const SUBTLE_GLASS_DEFAULTS: Partial<SoapBubbleMaterialProps> = {
   clearCenter: 0.35,
   reflectivity: 0.72,
   mirage: 0.38,
-  seeThrough: 0.22,
+  seeThrough: 0,
   refraction: 0.08,
   dispersion: 0.45,
   bevel: 9,
@@ -39,10 +39,12 @@ const SUBTLE_GLASS_DEFAULTS: Partial<SoapBubbleMaterialProps> = {
   glintIntensity: 0.5,
   windowIntensity: 0.55,
   windowTwin: true,
-  swirl: 0.25,
-  speed: 0.55,
-  tilt: 0.65,
-  wobble: 0.22,
+  swirl: 0.14,
+  speed: 0.5,
+  tilt: 0.35,
+  wobble: 0.16,
+  paused: true,
+  maxDpr: 1.5,
 };
 
 export const ForgeButton = forwardRef<HTMLButtonElement, ForgeButtonProps>(

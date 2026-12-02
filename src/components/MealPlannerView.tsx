@@ -632,6 +632,8 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                       <img
                         src={rec.image}
                         alt={rec.title}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
@@ -1005,6 +1007,8 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                     <img
                       src={rec.image}
                       alt={rec.title}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-12 h-12 rounded-lg object-cover shrink-0"
                     />

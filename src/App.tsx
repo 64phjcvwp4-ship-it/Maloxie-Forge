@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   collection,
@@ -14,6 +14,7 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  Bell,
   BookOpen,
   Dumbbell,
   Flame,
@@ -67,13 +68,36 @@ import type {
   WorkoutTemplateItem,
 } from './types/forge';
 import { ForgeHome } from './components/ForgeHome';
-import { StudyPlannerView } from './components/StudyPlannerView';
-import { MealPlannerView } from './components/MealPlannerView';
-import { calcE1RM, WorkoutLogView } from './components/WorkoutLogView';
-import { BodyProgressView } from './components/BodyProgressView';
-import { HabitTrackerView } from './components/HabitTrackerView';
-import { MaloxieAIView } from './components/MaloxieAIView';
+const StudyPlannerView = lazy(() =>
+  import('./components/StudyPlannerView').then((m) => ({ default: m.StudyPlannerView })),
+);
+const MealPlannerView = lazy(() =>
+  import('./components/MealPlannerView').then((m) => ({ default: m.MealPlannerView })),
+);
+const WorkoutLogView = lazy(() =>
+  import('./components/WorkoutLogView').then((m) => ({ default: m.WorkoutLogView })),
+);
+const BodyProgressView = lazy(() =>
+  import('./components/BodyProgressView').then((m) => ({ default: m.BodyProgressView })),
+);
+const HabitTrackerView = lazy(() =>
+  import('./components/HabitTrackerView').then((m) => ({ default: m.HabitTrackerView })),
+);
+const MaloxieAIView = lazy(() =>
+  import('./components/MaloxieAIView').then((m) => ({ default: m.MaloxieAIView })),
+);
 import type { MaloxieScope } from './lib/maloxieAi';
+import {
+  getNotificationPermission,
+  requestNotificationPermission,
+  sendForgeNotification,
+  type NotificationPermissionState,
+} from './lib/notifications';
+import { useHabitReminders } from './hooks/useHabitReminders';
+import { AlertCenter } from './components/AlertCenter';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { SignInHome } from './components/SignInHome';
 import { ForgeButton, ForgeIconButton } from './components/ForgeButton';
 import { ForgeBackground } from './components/ForgeBackground';
 import { ForgeCrosshair } from './components/ForgeCrosshair';
@@ -170,6 +194,12 @@ function stripUndefined<T>(value: T): T {
   return value;
 }
 
+function calcE1RM(weightKg: number, reps: number): number {
+  if (weightKg <= 0 || reps <= 0) return 0;
+  if (reps === 1) return Number(weightKg.toFixed(1));
+  return Number((weightKg * (1 + reps / 30)).toFixed(1));
+}
+
 export default function App() {
   const [activeTool, setActiveTool] = useState<ToolId>('home');
   const [aiScope, setAiScope] = useState<MaloxieScope>('all');
@@ -178,6 +208,7 @@ export default function App() {
   // Auth State
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   // Workspace Preferences
@@ -207,10 +238,31 @@ export default function App() {
   const [bodyWins, setBodyWins] = useState<BodyWinItem[]>(() => createSeedBodyWins());
   const [photoSets, setPhotoSets] = useState<PhotoSetItem[]>([]);
   const [habits, setHabits] = useState<HabitItem[]>(() => createSeedHabits());
+  const [notifPermission, setNotifPermission] = useState<NotificationPermissionState>(() =>
+    getNotificationPermission(),
+  );
+
+  useHabitReminders(habits);
+
+  // Debounced Firestore write refs & dirty guards to prevent keystroke lag and echo overwrites
+  const studyWriteTimerRef = useRef<number | null>(null);
+  const mealWriteTimerRef = useRef<number | null>(null);
+  const rootWriteTimerRef = useRef<number | null>(null);
+  const studyDirtyRef = useRef(false);
+  const mealDirtyRef = useRef(false);
+  const rootDirtyRef = useRef(false);
+  const latestStudyRef = useRef<StudyPlannerState>(studyState);
+  const latestMealRef = useRef<MealPlannerState>(mealState);
+  const pendingRootPatchRef = useRef<Record<string, unknown>>({});
 
   // Verify Firestore connectivity on mount
   useEffect(() => {
     void testFirestoreConnection();
+    return () => {
+      if (studyWriteTimerRef.current !== null) window.clearTimeout(studyWriteTimerRef.current);
+      if (mealWriteTimerRef.current !== null) window.clearTimeout(mealWriteTimerRef.current);
+      if (rootWriteTimerRef.current !== null) window.clearTimeout(rootWriteTimerRef.current);
+    };
   }, []);
 
   // Seed starter subcollections on first sign-in if empty
@@ -293,6 +345,22 @@ export default function App() {
     const unsubAuth = onAuthStateChanged(auth, async (nextUser) => {
       unsubs.forEach((u) => u());
       unsubs = [];
+      if (studyWriteTimerRef.current !== null) {
+        window.clearTimeout(studyWriteTimerRef.current);
+        studyWriteTimerRef.current = null;
+      }
+      if (mealWriteTimerRef.current !== null) {
+        window.clearTimeout(mealWriteTimerRef.current);
+        mealWriteTimerRef.current = null;
+      }
+      if (rootWriteTimerRef.current !== null) {
+        window.clearTimeout(rootWriteTimerRef.current);
+        rootWriteTimerRef.current = null;
+      }
+      studyDirtyRef.current = false;
+      mealDirtyRef.current = false;
+      rootDirtyRef.current = false;
+      pendingRootPatchRef.current = {};
 
       setUser(nextUser);
       setAuthLoading(false);
@@ -316,7 +384,7 @@ export default function App() {
         onSnapshot(
           doc(db, 'users', uid),
           (snap) => {
-            if (!snap.exists()) return;
+            if (!snap.exists() || rootDirtyRef.current) return;
             const d = snap.data();
             if (d.preferredWeightUnit === 'kg' || d.preferredWeightUnit === 'lbs') {
               setPreferredWeightUnit(d.preferredWeightUnit);
@@ -340,7 +408,7 @@ export default function App() {
         onSnapshot(
           doc(db, 'users', uid, 'planner', 'state'),
           (snap) => {
-            if (!snap.exists()) return;
+            if (!snap.exists() || studyDirtyRef.current) return;
             const d = snap.data();
             setStudyState({
               subjects: d.subjects || [],
@@ -368,7 +436,7 @@ export default function App() {
         onSnapshot(
           doc(db, 'users', uid, 'mealPlanner', 'state'),
           (snap) => {
-            if (!snap.exists()) return;
+            if (!snap.exists() || mealDirtyRef.current) return;
             const d = snap.data();
             setMealState({
               planningHorizonWeeks: Number(d.planningHorizonWeeks) || 2,
@@ -438,15 +506,20 @@ export default function App() {
 
   const handleSignIn = async () => {
     setAuthError(null);
+    setSigningIn(true);
     try {
       await signInWithGoogle();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Sign-in could not complete.');
+    } finally {
+      setSigningIn(false);
     }
   };
 
   const handleSignOut = async () => {
     setAuthError(null);
+    setMobileMenuOpen(false);
+    setActiveTool('home');
     try {
       await signOutForge();
     } catch (err) {
@@ -455,50 +528,87 @@ export default function App() {
   };
 
   /* ==================== PERSISTENCE HANDLERS ==================== */
-  const updateRootWorkspace = async (patch: Record<string, unknown>) => {
+  const updateRootWorkspace = (patch: Record<string, unknown>) => {
     if (!user) return;
-    try {
-      await updateDoc(doc(db, 'users', user.uid), {
-        ...stripUndefined(patch),
-        updatedAt: serverTimestamp(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
+    const uid = user.uid;
+    pendingRootPatchRef.current = { ...pendingRootPatchRef.current, ...patch };
+    rootDirtyRef.current = true;
+    if (rootWriteTimerRef.current !== null) {
+      window.clearTimeout(rootWriteTimerRef.current);
     }
+    rootWriteTimerRef.current = window.setTimeout(async () => {
+      rootWriteTimerRef.current = null;
+      const merged = pendingRootPatchRef.current;
+      pendingRootPatchRef.current = {};
+      try {
+        await updateDoc(doc(db, 'users', uid), {
+          ...stripUndefined(merged),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${uid}`);
+      } finally {
+        rootDirtyRef.current = false;
+      }
+    }, 350);
   };
 
-  const handleStudyChange = async (next: StudyPlannerState) => {
+  const handleStudyChange = (next: StudyPlannerState) => {
     setStudyState(next);
+    latestStudyRef.current = next;
     if (!user) return;
-    try {
-      const ref = doc(db, 'users', user.uid, 'planner', 'state');
-      await updateDoc(
-        ref,
-        stripUndefined({
-          ...next,
-          updatedAt: serverTimestamp(),
-        }),
-      );
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}/planner/state`);
+    const uid = user.uid;
+    studyDirtyRef.current = true;
+    if (studyWriteTimerRef.current !== null) {
+      window.clearTimeout(studyWriteTimerRef.current);
     }
+    studyWriteTimerRef.current = window.setTimeout(async () => {
+      studyWriteTimerRef.current = null;
+      const snapshotToSave = latestStudyRef.current;
+      try {
+        const ref = doc(db, 'users', uid, 'planner', 'state');
+        await updateDoc(
+          ref,
+          stripUndefined({
+            ...snapshotToSave,
+            updatedAt: serverTimestamp(),
+          }),
+        );
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${uid}/planner/state`);
+      } finally {
+        studyDirtyRef.current = false;
+      }
+    }, 350);
   };
 
-  const handleMealChange = async (next: MealPlannerState) => {
+  const handleMealChange = (next: MealPlannerState) => {
     setMealState(next);
+    latestMealRef.current = next;
     if (!user) return;
-    try {
-      const ref = doc(db, 'users', user.uid, 'mealPlanner', 'state');
-      await updateDoc(
-        ref,
-        stripUndefined({
-          ...next,
-          updatedAt: serverTimestamp(),
-        }),
-      );
-    } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}/mealPlanner/state`);
+    const uid = user.uid;
+    mealDirtyRef.current = true;
+    if (mealWriteTimerRef.current !== null) {
+      window.clearTimeout(mealWriteTimerRef.current);
     }
+    mealWriteTimerRef.current = window.setTimeout(async () => {
+      mealWriteTimerRef.current = null;
+      const snapshotToSave = latestMealRef.current;
+      try {
+        const ref = doc(db, 'users', uid, 'mealPlanner', 'state');
+        await updateDoc(
+          ref,
+          stripUndefined({
+            ...snapshotToSave,
+            updatedAt: serverTimestamp(),
+          }),
+        );
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `users/${uid}/mealPlanner/state`);
+      } finally {
+        mealDirtyRef.current = false;
+      }
+    }, 350);
   };
 
   const handleSaveWorkout = async (workout: WorkoutLogItem) => {
@@ -634,12 +744,49 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
+  if (!user) {
+    return (
+      <div
+        data-theme="light"
+        className="relative min-h-dvh h-dvh bg-white text-zinc-950 overflow-hidden"
+      >
+        <ForgeCrosshair activeTool="home" />
+        <ForgeBackground activeTool="home" />
+        <AlertCenter activeTool="home" onOpenTool={selectTool} />
+        <OfflineIndicator />
+        {authLoading ? (
+          <div className="relative z-10 min-h-dvh flex items-center justify-center p-6">
+            <div className="glass-board rounded-3xl p-8 flex flex-col items-center gap-3 text-center">
+              <img
+                src="/assets/aistudio/maloxie-logo_5b8c7c60.png"
+                alt="Maloxie Forge"
+                className="w-12 h-12 object-contain"
+              />
+              <div className="font-display text-lg font-bold text-zinc-950">Maloxie Forge</div>
+              <div className="text-xs text-zinc-500">Checking your session...</div>
+            </div>
+          </div>
+        ) : (
+          <SignInHome
+            authLoading={authLoading}
+            signingIn={signingIn}
+            authError={authError}
+            onDismissError={() => setAuthError(null)}
+            onSignIn={handleSignIn}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       data-theme="light"
       className="min-h-dvh h-dvh grid grid-cols-1 grid-rows-[minmax(0,1fr)] md:grid-cols-[268px_1fr] bg-white text-zinc-950 overflow-hidden print:block print:h-auto print:overflow-visible"
     >
       <ForgeCrosshair activeTool={activeTool} />
+      <AlertCenter activeTool={activeTool} onOpenTool={selectTool} />
+      <OfflineIndicator />
 
       {/* Mobile Scrim */}
       {mobileMenuOpen && (
@@ -757,6 +904,32 @@ export default function App() {
               </ForgeButton>
             </div>
           )}
+          <PWAInstallButton />
+          {notifPermission === 'default' && (
+            <ForgeButton
+              size="md"
+              fullWidth
+              tint="#f4f4f5"
+              opacity={0.78}
+              onClick={() => {
+                void requestNotificationPermission().then((perm) => {
+                  setNotifPermission(perm);
+                  if (perm === 'granted') {
+                    void sendForgeNotification({
+                      title: 'Notifications Active',
+                      body: 'Timers and scheduled habit reminders will alert you automatically.',
+                      tag: 'forge-notifications-ready',
+                      chime: true,
+                    });
+                  }
+                });
+              }}
+              className="text-xs font-semibold text-zinc-900 whitespace-nowrap"
+            >
+              <Bell className="w-3.5 h-3.5 shrink-0" />
+              <span>Enable Alerts</span>
+            </ForgeButton>
+          )}
         </div>
       </aside>
 
@@ -826,8 +999,10 @@ export default function App() {
             />
           )}
 
-          {activeTool === 'ai' && (
-            <MaloxieAIView
+          {activeTool !== 'home' && (
+            <Suspense fallback={<div className="h-full w-full" />}>
+              {activeTool === 'ai' && (
+                <MaloxieAIView
               initialScope={aiScope}
               snapshot={{
                 studyState,
@@ -1026,6 +1201,8 @@ export default function App() {
               onDeleteHabit={(id) => void deleteColItem('habits', id, setHabits)}
               onOpenMaloxieAi={() => openMaloxieAi('habits')}
             />
+              )}
+            </Suspense>
           )}
         </div>
       </main>

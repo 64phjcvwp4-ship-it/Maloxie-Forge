@@ -76,17 +76,22 @@ const AnimatedContent = ({
         return;
       }
 
+      const effectiveScale = Math.abs(scale - 1) <= 0.02 ? 1 : scale;
+      const effectiveDuration = trigger === 'mount' ? Math.min(duration, 0.3) : duration;
+      const effectiveDistance = trigger === 'mount' ? Math.min(distance, 12) : distance;
+
       const from = {
-        [axis]: distance * sign,
-        scale,
+        [axis]: effectiveDistance * sign,
+        ...(effectiveScale !== 1 ? { scale: effectiveScale } : {}),
         opacity: animateOpacity ? initialOpacity : 1
       };
       const to = {
         [axis]: 0,
-        scale: 1,
+        ...(effectiveScale !== 1 ? { scale: 1 } : {}),
         opacity: 1,
-        duration,
-        ease
+        duration: effectiveDuration,
+        ease,
+        force3D: true
       };
 
       if (blur > 0) {

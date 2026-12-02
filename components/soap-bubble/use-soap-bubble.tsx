@@ -130,6 +130,34 @@ export function SoapBubbleMaterial({
  * Light or dark, from the nearest data-theme attribute (as sites with a theme
  * switch set it) or else the system preference.
  */
+const themeListeners = new Set<() => void>();
+let themeObserver: MutationObserver | null = null;
+let themeQuery: MediaQueryList | null = null;
+const notifyThemeListeners = () => themeListeners.forEach((fn) => fn());
+
+function subscribeThemeChanges(listener: () => void): () => void {
+  themeListeners.add(listener);
+  if (!themeObserver && typeof document !== 'undefined') {
+    themeObserver = new MutationObserver(notifyThemeListeners);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['data-theme'],
+    });
+    themeQuery = matchMedia('(prefers-color-scheme: dark)');
+    themeQuery.addEventListener('change', notifyThemeListeners);
+  }
+  return () => {
+    themeListeners.delete(listener);
+    if (themeListeners.size === 0 && themeObserver) {
+      themeObserver.disconnect();
+      themeObserver = null;
+      themeQuery?.removeEventListener('change', notifyThemeListeners);
+      themeQuery = null;
+    }
+  };
+}
+
 function useColorScheme(host: RefObject<HTMLElement | null>) {
   const [scheme, setScheme] = useState<'light' | 'dark'>('light');
   useEffect(() => {
@@ -139,17 +167,7 @@ function useColorScheme(host: RefObject<HTMLElement | null>) {
       setScheme(theme === 'dark' || (theme !== 'light' && query.matches) ? 'dark' : 'light');
     };
     read();
-    const observer = new MutationObserver(read);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      subtree: true,
-      attributeFilter: ['data-theme'],
-    });
-    query.addEventListener('change', read);
-    return () => {
-      observer.disconnect();
-      query.removeEventListener('change', read);
-    };
+    return subscribeThemeChanges(read);
   }, [host]);
   return scheme;
 }
@@ -274,7 +292,7 @@ export function useSoapBubble({
   const backdropElement = backdrop && 'current' in backdrop ? backdrop.current : (backdrop ?? null);
   useEffect(() => {
     engine.current?.setBackdrop(backdropElement);
-  });
+  }, [backdropElement]);
 
   useEffect(() => {
     if (!interactive) return;

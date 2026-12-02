@@ -66,6 +66,8 @@ export function ForgeBackground({ activeTool }: { activeTool: ToolId }) {
         colors={theme.colors}
         lightMode={theme.lightMode}
         transparent
+        dpr={1}
+        maxFps={30}
         opacity={theme.opacity}
         speed={0.42}
         scale={1.55}

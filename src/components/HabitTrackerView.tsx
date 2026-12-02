@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { HabitCategory, HabitItem } from '../types/forge';
 import { getTodayIso } from '../data/seedData';
+import { requestNotificationPermission, sendForgeNotification } from '../lib/notifications';
 import { ForgeButton } from './ForgeButton';
 import AnimatedContent from '@/components/AnimatedContent';
 
@@ -144,16 +145,23 @@ export function HabitTrackerView({
   };
 
   const handleEnableReminders = async () => {
-    if (!('Notification' in window)) {
-      setReminderStatus('Browser notifications are not supported in this frame.');
+    const perm = await requestNotificationPermission();
+    if (perm === 'unsupported') {
+      setReminderStatus('Browser notifications are unavailable here; scheduled alerts will appear in-app.');
       return;
     }
-    const perm = await Notification.requestPermission();
-    setReminderStatus(
-      perm === 'granted'
-        ? 'Daily reminder notifications enabled for scheduled habit times.'
-        : 'Notification permission was declined; reminders remain displayed in-app.',
-    );
+    if (perm === 'granted') {
+      setReminderStatus('Daily reminder notifications enabled for scheduled habit times.');
+      void sendForgeNotification({
+        title: 'Habit Alerts Enabled',
+        body: 'You will receive reminders whenever a habit reminder time arrives.',
+        tag: 'habit-alerts-enabled',
+        tool: 'habits',
+        chime: true,
+      });
+    } else {
+      setReminderStatus('Notification permission was declined; reminders will still display in-app.');
+    }
   };
 
   return (

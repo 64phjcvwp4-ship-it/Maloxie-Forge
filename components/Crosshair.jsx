@@ -85,7 +85,7 @@ const Crosshair = ({
       lock: { x: 0, y: 0, w: 0, h: 0, alpha: 0 },
       pulses: []
     };
-    const size = { w: 0, h: 0, dpr: 1 };
+    const size = { w: 0, h: 0, dpr: 1, left: 0, top: 0 };
     let ink = toRgb(ctx, settingsRef.current.color);
     let inkSource = settingsRef.current.color;
     let raf = 0;
@@ -98,6 +98,8 @@ const Crosshair = ({
       size.dpr = Math.min(window.devicePixelRatio || 1, 2);
       size.w = rect.width;
       size.h = rect.height;
+      size.left = rect.left;
+      size.top = rect.top;
       canvas.width = Math.max(1, Math.round(rect.width * size.dpr));
       canvas.height = Math.max(1, Math.round(rect.height * size.dpr));
     };
@@ -225,8 +227,7 @@ const Crosshair = ({
         ctx.globalAlpha = alpha * s.opacity;
         brackets(x, y, w, h, 1);
         if (s.showCoordinates && state.target) {
-          const box = state.target.getBoundingClientRect();
-          tag(`${Math.round(box.width)} × ${Math.round(box.height)}`, x + w / 2, y + h + 8, 'center');
+          tag(`${Math.max(0, Math.round(w - 12))} × ${Math.max(0, Math.round(h - 12))}`, x + w / 2, y + h + 8, 'center');
         }
       }
       state.pulses.forEach(pulse => {
@@ -244,10 +245,13 @@ const Crosshair = ({
     };
 
     const relative = () => {
-      const rect = canvas.getBoundingClientRect();
-      state.tx = state.clientX - rect.left;
-      state.ty = state.clientY - rect.top;
-      return rect;
+      if (host) {
+        const rect = canvas.getBoundingClientRect();
+        size.left = rect.left;
+        size.top = rect.top;
+      }
+      state.tx = state.clientX - size.left;
+      state.ty = state.clientY - size.top;
     };
 
     const tick = now => {
@@ -264,7 +268,7 @@ const Crosshair = ({
         inkSource = s.color;
         ink = toRgb(ctx, s.color);
       }
-      const rect = relative();
+      relative();
       const follow = reduce || s.smoothing === 0 ? 1 : 1 - Math.exp(-dt / (0.008 + s.smoothing * 0.16));
       state.x += (state.tx - state.x) * follow;
       state.y += (state.ty - state.y) * follow;
@@ -276,7 +280,7 @@ const Crosshair = ({
       let goal;
       if (locked) {
         const box = locked.getBoundingClientRect();
-        goal = { x: box.left - rect.left - 6, y: box.top - rect.top - 6, w: box.width + 12, h: box.height + 12 };
+        goal = { x: box.left - size.left - 6, y: box.top - size.top - 6, w: box.width + 12, h: box.height + 12 };
       } else {
         goal = { x: state.x - 10, y: state.y - 10, w: 20, h: 20 };
       }

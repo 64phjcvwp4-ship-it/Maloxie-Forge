@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Award,
@@ -19,6 +19,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import type { StudyPlannerState, StudyTask } from '../types/forge';
 import { formatShortDate, getMondayIso, getTodayIso } from '../data/seedData';
+import { sendForgeNotification } from '../lib/notifications';
 import { ForgeButton, ForgeIconButton } from './ForgeButton';
 import AnimatedContent from '@/components/AnimatedContent';
 
@@ -103,42 +104,83 @@ export function StudyPlannerView({ state, onChange, onOpenMaloxieAi }: StudyPlan
 
   const [winInput, setWinInput] = useState('');
 
-  useEffect(() => {
-    if (!running) return;
-    if (secondsLeft <= 0) {
-      setRunning(false);
-      const mins =
-        timerMode === 'focus'
-          ? state.pomodoroSettings.focusMin
-          : timerMode === 'short'
-          ? state.pomodoroSettings.shortBreakMin
-          : state.pomodoroSettings.longBreakMin;
-      const sub = state.subjects.find((s) => s.id === pomodoroSubject);
-      setPomodoroEndedInfo({
-        mode: timerMode,
-        minutes: mins,
-        subjectLabel: sub ? `${sub.code} — ${sub.name}` : 'General Study',
-        note: pomodoroNote.trim(),
-        endedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      });
-      playPomodoroDoneChime();
-      return;
-    }
-    const id = window.setTimeout(() => {
-      setSecondsLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
-    return () => window.clearTimeout(id);
-  }, [
-    running,
-    secondsLeft,
+  const pomodoroEndAtRef = useRef<number | null>(null);
+  const pomodoroContextRef = useRef({
     timerMode,
     pomodoroSubject,
     pomodoroNote,
-    state.pomodoroSettings.focusMin,
-    state.pomodoroSettings.shortBreakMin,
-    state.pomodoroSettings.longBreakMin,
-    state.subjects,
-  ]);
+    pomodoroSettings: state.pomodoroSettings,
+    subjects: state.subjects,
+  });
+  pomodoroContextRef.current = {
+    timerMode,
+    pomodoroSubject,
+    pomodoroNote,
+    pomodoroSettings: state.pomodoroSettings,
+    subjects: state.subjects,
+  };
+
+  useEffect(() => {
+    if (!running) {
+      pomodoroEndAtRef.current = null;
+      return;
+    }
+
+    if (pomodoroEndAtRef.current === null) {
+      pomodoroEndAtRef.current = Date.now() + Math.max(1, secondsLeft) * 1000;
+    }
+
+    const tick = () => {
+      if (pomodoroEndAtRef.current === null) return;
+      const remaining = Math.max(0, Math.ceil((pomodoroEndAtRef.current - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining <= 0) {
+        pomodoroEndAtRef.current = null;
+        setRunning(false);
+        const ctx = pomodoroContextRef.current;
+        const mins =
+          ctx.timerMode === 'focus'
+            ? ctx.pomodoroSettings.focusMin
+            : ctx.timerMode === 'short'
+            ? ctx.pomodoroSettings.shortBreakMin
+            : ctx.pomodoroSettings.longBreakMin;
+        const sub = ctx.subjects.find((s) => s.id === ctx.pomodoroSubject);
+        const subjectLabel = sub ? `${sub.code} — ${sub.name}` : 'General Study';
+        const note = ctx.pomodoroNote.trim();
+        setPomodoroEndedInfo({
+          mode: ctx.timerMode,
+          minutes: mins,
+          subjectLabel,
+          note,
+          endedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        });
+        playPomodoroDoneChime();
+        void sendForgeNotification({
+          title:
+            ctx.timerMode === 'focus'
+              ? 'Pomodoro Time Ended'
+              : ctx.timerMode === 'short'
+              ? 'Short Break Ended'
+              : 'Long Break Ended',
+          body: `${mins} min · ${subjectLabel}${note ? ` (${note})` : ''}`,
+          tag: 'pomodoro-done',
+          tool: 'planner',
+        });
+      }
+    };
+
+    tick();
+    const intervalId = window.setInterval(tick, 500);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running]);
 
   useEffect(() => {
     if (!pomodoroEndedInfo) return;
@@ -152,6 +194,7 @@ export function StudyPlannerView({ state, onChange, onOpenMaloxieAi }: StudyPlan
   }, [pomodoroEndedInfo]);
 
   const switchTimerMode = (mode: 'focus' | 'short' | 'long') => {
+    pomodoroEndAtRef.current = null;
     setRunning(false);
     setPomodoroEndedInfo(null);
     setTimerMode(mode);
@@ -695,14 +738,21 @@ export function StudyPlannerView({ state, onChange, onOpenMaloxieAi }: StudyPlan
                   opacity={0.92}
                   onClick={() => {
                     setPomodoroEndedInfo(null);
-                    if (!running && secondsLeft <= 0) {
-                      const mins =
-                        timerMode === 'focus'
-                          ? state.pomodoroSettings.focusMin
-                          : timerMode === 'short'
-                          ? state.pomodoroSettings.shortBreakMin
-                          : state.pomodoroSettings.longBreakMin;
-                      setSecondsLeft(mins * 60);
+                    if (!running) {
+                      let nextSeconds = secondsLeft;
+                      if (nextSeconds <= 0) {
+                        const mins =
+                          timerMode === 'focus'
+                            ? state.pomodoroSettings.focusMin
+                            : timerMode === 'short'
+                            ? state.pomodoroSettings.shortBreakMin
+                            : state.pomodoroSettings.longBreakMin;
+                        nextSeconds = mins * 60;
+                        setSecondsLeft(nextSeconds);
+                      }
+                      pomodoroEndAtRef.current = Date.now() + nextSeconds * 1000;
+                    } else {
+                      pomodoroEndAtRef.current = null;
                     }
                     setRunning((r) => !r);
                   }}

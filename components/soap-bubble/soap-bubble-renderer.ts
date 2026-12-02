@@ -454,7 +454,7 @@ export function createSoapBubbleRenderer(
   initial: SoapBubbleTuning,
   onReady?: () => void,
 ): SoapBubbleRenderer | null {
-  const own = soapBubbleOwnContext(canvas);
+  const own = soapBubbleOwnContext(canvas, !initial.paused);
   const context = own ?? soapBubbleContext();
   // Drawing in its own canvas, the surface has nothing handed to it.
   const target = own ? null : canvas.getContext('2d');

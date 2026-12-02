@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import Crosshair from '@/components/Crosshair';
 import type { ToolId } from '../types/forge';
 
@@ -12,6 +13,21 @@ const CROSSHAIR_COLORS: Record<ToolId, string> = {
 };
 
 export function ForgeCrosshair({ activeTool }: { activeTool: ToolId }) {
+  const [finePointer, setFinePointer] = useState(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(hover: hover) and (pointer: fine)').matches,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(hover: hover) and (pointer: fine)');
+    if (!mq) return;
+    const onChange = () => setFinePointer(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  if (!finePointer) return null;
+
   return (
     <Crosshair
       color={CROSSHAIR_COLORS[activeTool]}
