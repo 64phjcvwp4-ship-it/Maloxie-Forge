@@ -651,7 +651,7 @@ export default function App() {
 
       {/* Unified Glass Sidebar */}
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-40 w-[268px] bg-white/76 backdrop-blur-2xl border-r border-zinc-200/75 shadow-[inset_-1px_0_0_rgba(255,255,255,0.85)] flex flex-col gap-5 px-3.5 py-5 overflow-y-auto transition-transform duration-200 md:translate-x-0 no-print ${
+        className={`fixed md:static inset-y-0 left-0 z-40 md:z-10 w-[268px] bg-white/76 backdrop-blur-2xl border-r border-zinc-200/75 shadow-[inset_-1px_0_0_rgba(255,255,255,0.85)] flex flex-col gap-5 px-3.5 py-5 overflow-y-auto transition-transform duration-200 md:translate-x-0 no-print ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >

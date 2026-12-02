@@ -1,8 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
+  Archive,
   Check,
   ChefHat,
+  Clock,
+  Flame,
   Heart,
+  Lightbulb,
   Plus,
   ShoppingBasket,
   Sparkles,
@@ -60,7 +65,24 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
   const [customProtein, setCustomProtein] = useState('38');
   const [customCarbs, setCustomCarbs] = useState('45');
   const [customFat, setCustomFat] = useState('18');
+  const [customPrepMinutes, setCustomPrepMinutes] = useState('10');
+  const [customCookMinutes, setCustomCookMinutes] = useState('20');
+  const [customServings, setCustomServings] = useState('2');
   const [customIngredientLine, setCustomIngredientLine] = useState('Chicken breast, 300g, Protein');
+  const [customPrepNotes, setCustomPrepNotes] = useState('');
+  const [customStepsText, setCustomStepsText] = useState('');
+
+  useEffect(() => {
+    if (!selectedRecipe && !slotPicker) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (selectedRecipe) setSelectedRecipe(null);
+        else if (slotPicker) setSlotPicker(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedRecipe, slotPicker]);
 
   // Manual Grocery Input
   const [manualName, setManualName] = useState('');
@@ -430,20 +452,26 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                   e.preventDefault();
                   if (!customTitle.trim()) return;
                   const parts = customIngredientLine.split(',').map((s) => s.trim());
+                  const parsedSteps = customStepsText
+                    .split('\n')
+                    .map((line) => line.replace(/^\d+[\).\-\s]+/, '').trim())
+                    .filter(Boolean);
                   const rec: MealRecipe = {
                     id: `rec-cust-${Date.now()}`,
                     title: customTitle.trim(),
                     category: customCategory,
                     description: 'Custom household recipe added to Maloxie Meal Planner.',
                     image: '/assets/aistudio/recipe_chicken_skillet_1795692436877_79e27fc0.jpg',
-                    prepMinutes: 10,
-                    cookMinutes: 20,
-                    servings: 2,
+                    prepMinutes: Math.max(0, Number(customPrepMinutes) || 10),
+                    cookMinutes: Math.max(0, Number(customCookMinutes) || 20),
+                    servings: Math.max(1, Number(customServings) || 2),
                     calories: Number(customCalories) || 500,
                     protein: Number(customProtein) || 35,
                     carbs: Number(customCarbs) || 45,
                     fat: Number(customFat) || 18,
                     batchFriendly: true,
+                    difficulty: 'Easy',
+                    prepNotes: customPrepNotes.trim() || undefined,
                     ingredients: [
                       {
                         name: parts[0] || 'Main ingredient',
@@ -453,10 +481,19 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                         estimatedUsd: 4.5,
                       },
                     ],
-                    steps: ['Prepare and season ingredients, cook through, and serve warm.'],
+                    steps:
+                      parsedSteps.length > 0
+                        ? parsedSteps
+                        : [
+                            `Prep and portion ${parts[0] || 'your main ingredients'} evenly so everything cooks at the same rate.`,
+                            'Cook over medium heat with seasoning until browned and cooked through, stirring occasionally for even heat.',
+                            'Rest briefly for 2–3 minutes off the heat, adjust seasoning to taste, and plate warm.',
+                          ],
                   };
                   onChange({ ...state, customRecipes: [rec, ...state.customRecipes] });
                   setCustomTitle('');
+                  setCustomPrepNotes('');
+                  setCustomStepsText('');
                   setShowCustomForm(false);
                 }}
                 className="rounded-3xl glass-board-meals p-5 space-y-3"
@@ -480,12 +517,12 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                     value={customTitle}
                     onChange={(e) => setCustomTitle(e.target.value)}
                     placeholder="Meal title..."
-                    className="sm:col-span-2 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
+                    className="sm:col-span-2 min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
                   />
                   <select
                     value={customCategory}
                     onChange={(e) => setCustomCategory(e.target.value as MealRecipe['category'])}
-                    className="px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
+                    className="min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
                   >
                     <option value="Breakfast">Breakfast</option>
                     <option value="Lunch">Lunch</option>
@@ -497,14 +534,14 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                     value={customCalories}
                     onChange={(e) => setCustomCalories(e.target.value)}
                     placeholder="kcal"
-                    className="px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
+                    className="min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
                   />
                   <input
                     type="number"
                     value={customProtein}
                     onChange={(e) => setCustomProtein(e.target.value)}
                     placeholder="Protein g"
-                    className="px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
+                    className="min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
                   />
                   <ForgeButton
                     type="submit"
@@ -516,27 +553,67 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                     Save Recipe
                   </ForgeButton>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                   <input
                     type="number"
                     value={customCarbs}
                     onChange={(e) => setCustomCarbs(e.target.value)}
                     placeholder="Carbs g"
-                    className="px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
+                    className="min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
                   />
                   <input
                     type="number"
                     value={customFat}
                     onChange={(e) => setCustomFat(e.target.value)}
                     placeholder="Fat g"
-                    className="px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
+                    className="min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    value={customPrepMinutes}
+                    onChange={(e) => setCustomPrepMinutes(e.target.value)}
+                    placeholder="Prep min"
+                    className="min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    value={customCookMinutes}
+                    onChange={(e) => setCustomCookMinutes(e.target.value)}
+                    placeholder="Cook min"
+                    className="min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
+                  />
+                  <input
+                    type="number"
+                    min="1"
+                    value={customServings}
+                    onChange={(e) => setCustomServings(e.target.value)}
+                    placeholder="Servings"
+                    className="min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs font-mono-num text-[#1E261B]"
                   />
                   <input
                     type="text"
                     value={customIngredientLine}
                     onChange={(e) => setCustomIngredientLine(e.target.value)}
                     placeholder="Key ingredient, qty, aisle"
-                    className="col-span-2 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
+                    className="col-span-2 sm:col-span-3 lg:col-span-1 min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
+                  />
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={customPrepNotes}
+                    onChange={(e) => setCustomPrepNotes(e.target.value)}
+                    placeholder="Prep ahead / mise en place note (optional)..."
+                    className="min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B]"
+                  />
+                  <textarea
+                    rows={2}
+                    value={customStepsText}
+                    onChange={(e) => setCustomStepsText(e.target.value)}
+                    placeholder="Step-by-step cooking instructions (one step per line, optional)..."
+                    className="min-w-0 px-3 py-2 rounded-lg bg-[#E9EFE0]/65 border border-[#CFD8C0] text-xs text-[#1E261B] resize-y"
                   />
                 </div>
               </form>
@@ -580,7 +657,7 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                       </div>
                       <div className="absolute bottom-3 left-4 right-4">
                         <div className="text-[11px] text-[#F5CBB8] font-medium">
-                          {rec.category} · {rec.prepMinutes + rec.cookMinutes}m
+                          {rec.category} · {rec.prepMinutes}m prep · {rec.cookMinutes}m cook
                         </div>
                         <h3 className="text-base font-semibold text-white leading-snug">{rec.title}</h3>
                       </div>
@@ -588,9 +665,9 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
 
                     <div className="p-4 flex-1 flex flex-col justify-between gap-4">
                       <p className="text-xs text-[#525E4C] leading-relaxed">{rec.description}</p>
-                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#D6DEC9] text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#D6DEC9] text-xs">
                         <div className="font-mono-num text-[#1E261B] font-medium">
-                          {rec.calories} kcal · {rec.protein}g P
+                          {rec.calories} kcal · {rec.protein}g P · {rec.steps.length} steps
                         </div>
                         <ForgeButton
                           size="xs"
@@ -599,7 +676,7 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                           onClick={() => setSelectedRecipe(rec)}
                           className="text-[#A84A28] hover:text-[#8C3B1E] text-xs font-semibold whitespace-nowrap shrink-0"
                         >
-                          View &amp; Schedule
+                          View Recipe
                         </ForgeButton>
                       </div>
                     </div>
@@ -892,56 +969,71 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
       </AnimatedContent>
 
       {/* Slot Picker Modal */}
-      {slotPicker && (
-        <div className="fixed inset-0 z-50 bg-[#1E261B]/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-lg w-full rounded-3xl glass-board-meals p-5 space-y-4 max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold capitalize text-[#1E261B]">
-                Assign {slotPicker.slot} · {formatShortDate(slotPicker.date)}
-              </h3>
-              <ForgeIconButton
-                iconSize="sm"
-                tint="#E9EFE0"
-                opacity={0.8}
-                aria-label="Close slot picker"
-                onClick={() => setSlotPicker(null)}
-                className="text-[#525E4C] hover:text-[#1E261B]"
-              >
-                <X className="w-4 h-4" />
-              </ForgeIconButton>
-            </div>
-            <div className="overflow-y-auto space-y-2 pr-1">
-              {allRecipes.map((rec) => (
-                <button
-                  key={rec.id}
-                  type="button"
-                  onClick={() => assignRecipeToSlot(slotPicker.date, slotPicker.slot, rec.id)}
-                  className="w-full p-2.5 rounded-xl bg-[#E9EFE0]/65 hover:bg-[#E9EFE0] border border-[#CFD8C0] flex items-center gap-3 text-left transition"
+      {slotPicker &&
+        createPortal(
+          <div
+            onClick={() => setSlotPicker(null)}
+            className="fixed inset-0 z-[60] bg-[#1E261B]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-lg w-full rounded-3xl glass-board-meals p-5 space-y-4 max-h-[80vh] flex flex-col"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold capitalize text-[#1E261B]">
+                  Assign {slotPicker.slot} · {formatShortDate(slotPicker.date)}
+                </h3>
+                <ForgeIconButton
+                  iconSize="sm"
+                  tint="#E9EFE0"
+                  opacity={0.8}
+                  aria-label="Close slot picker"
+                  onClick={() => setSlotPicker(null)}
+                  className="text-[#525E4C] hover:text-[#1E261B]"
                 >
-                  <img
-                    src={rec.image}
-                    alt={rec.title}
-                    referrerPolicy="no-referrer"
-                    className="w-12 h-12 rounded-lg object-cover shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-[#1E261B] truncate">{rec.title}</div>
-                    <div className="text-xs text-[#525E4C] font-mono-num">
-                      {rec.calories} kcal · {rec.protein}g P · {rec.category}
+                  <X className="w-4 h-4" />
+                </ForgeIconButton>
+              </div>
+              <div className="overflow-y-auto space-y-2 pr-1">
+                {allRecipes.map((rec) => (
+                  <button
+                    key={rec.id}
+                    type="button"
+                    onClick={() => assignRecipeToSlot(slotPicker.date, slotPicker.slot, rec.id)}
+                    className="w-full p-2.5 rounded-xl bg-[#E9EFE0]/65 hover:bg-[#E9EFE0] border border-[#CFD8C0] flex items-center gap-3 text-left transition"
+                  >
+                    <img
+                      src={rec.image}
+                      alt={rec.title}
+                      referrerPolicy="no-referrer"
+                      className="w-12 h-12 rounded-lg object-cover shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium text-[#1E261B] truncate">{rec.title}</div>
+                      <div className="text-xs text-[#525E4C] font-mono-num">
+                        {rec.calories} kcal · {rec.protein}g P · {rec.category}
+                      </div>
                     </div>
-                  </div>
-                </button>
-              ))}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {/* Recipe Detail Modal */}
-      {selectedRecipe && (
-        <div className="fixed inset-0 z-50 bg-[#1E261B]/45 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-xl w-full rounded-3xl glass-board-meals overflow-hidden max-h-[85vh] flex flex-col">
-            <div className="relative h-48 shrink-0">
+      {selectedRecipe &&
+        createPortal(
+          <div
+            onClick={() => setSelectedRecipe(null)}
+            className="fixed inset-0 z-[60] bg-[#1E261B]/45 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-2xl w-full rounded-3xl glass-board-meals overflow-hidden max-h-[88vh] flex flex-col"
+            >
+            <div className="relative h-48 sm:h-52 shrink-0">
               <img
                 src={selectedRecipe.image}
                 alt={selectedRecipe.title}
@@ -962,16 +1054,52 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                 </ForgeIconButton>
               </div>
               <div className="absolute bottom-3 left-5 right-5">
-                <div className="text-xs text-[#F5CBB8]">
+                <div className="text-xs text-[#F5CBB8] font-medium">
                   {selectedRecipe.category} · {selectedRecipe.servings} servings ·{' '}
-                  {selectedRecipe.prepMinutes + selectedRecipe.cookMinutes}m
+                  {selectedRecipe.difficulty ?? 'Easy'}
+                  {selectedRecipe.batchFriendly ? ' · Batch-friendly' : ''}
                 </div>
-                <h3 className="text-xl font-bold text-white">{selectedRecipe.title}</h3>
+                <h3 className="text-xl font-bold text-white leading-tight mt-0.5">{selectedRecipe.title}</h3>
               </div>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4 text-sm text-[#1E261B]">
-              <div className="grid grid-cols-4 gap-2 p-3 rounded-xl bg-[#E9EFE0]/70 border border-[#CFD8C0] font-mono-num text-center text-xs">
+            <div className="p-5 sm:p-6 overflow-y-auto overflow-x-hidden space-y-5 text-sm text-[#1E261B]">
+              <p className="text-xs sm:text-sm text-[#3C4637] leading-relaxed">
+                {selectedRecipe.description}
+              </p>
+
+              {/* Timing & Macro Summary */}
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                <div className="p-2.5 rounded-xl bg-[#E9EFE0]/65 border border-[#CFD8C0] flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#A84A28] shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-[#525E4C]">Prep Time</div>
+                    <div className="font-mono-num font-semibold text-[#1E261B]">
+                      {selectedRecipe.prepMinutes} min
+                    </div>
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-[#E9EFE0]/65 border border-[#CFD8C0] flex items-center gap-2">
+                  <Flame className="w-4 h-4 text-[#A84A28] shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-[#525E4C]">Cook Time</div>
+                    <div className="font-mono-num font-semibold text-[#1E261B]">
+                      {selectedRecipe.cookMinutes} min
+                    </div>
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-xl bg-[#E9EFE0]/65 border border-[#CFD8C0] flex items-center gap-2">
+                  <ChefHat className="w-4 h-4 text-[#A84A28] shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] text-[#525E4C]">Total</div>
+                    <div className="font-mono-num font-semibold text-[#1E261B]">
+                      {selectedRecipe.prepMinutes + selectedRecipe.cookMinutes} min
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-xl bg-[#E9EFE0]/70 border border-[#CFD8C0] font-mono-num text-center text-xs">
                 <div>
                   <div className="text-[#525E4C]">Calories</div>
                   <div className="font-semibold text-base text-[#1E261B]">{selectedRecipe.calories}</div>
@@ -990,13 +1118,52 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                 </div>
               </div>
 
+              {selectedRecipe.prepNotes && (
+                <div className="p-3.5 rounded-xl bg-[#FAFBF7]/80 border border-[#CFD8C0] space-y-1">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-[#A84A28]">
+                    Prep Ahead &amp; Mise en Place
+                  </div>
+                  <p className="text-xs text-[#3C4637] leading-relaxed">{selectedRecipe.prepNotes}</p>
+                </div>
+              )}
+
+              {selectedRecipe.equipment && selectedRecipe.equipment.length > 0 && (
+                <div>
+                  <h4 className="font-semibold text-[#A84A28] mb-2 text-xs uppercase tracking-wide">
+                    Equipment Needed
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedRecipe.equipment.map((eq, i) => (
+                      <span
+                        key={i}
+                        className="px-2.5 py-1 rounded-lg bg-[#E9EFE0]/80 border border-[#CFD8C0] text-xs text-[#3C4637]"
+                      >
+                        {eq}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div>
-                <h4 className="font-semibold text-[#A84A28] mb-2 text-xs uppercase tracking-wide">Ingredients</h4>
-                <ul className="space-y-1 text-xs text-[#3C4637]">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                  <h4 className="font-semibold text-[#A84A28] text-xs uppercase tracking-wide">
+                    Ingredients ({selectedRecipe.servings} servings)
+                  </h4>
+                  {state.householdMultiplier > 1 && (
+                    <span className="text-[11px] text-[#525E4C] font-mono-num">
+                      Grocery list scaled {state.householdMultiplier}x
+                    </span>
+                  )}
+                </div>
+                <ul className="divide-y divide-[#D6DEC9] rounded-xl bg-[#E9EFE0]/45 border border-[#CFD8C0] px-3 text-xs text-[#3C4637]">
                   {selectedRecipe.ingredients.map((ing, i) => (
-                    <li key={i} className="flex justify-between">
-                      <span>{ing.name}</span>
-                      <span className="font-mono-num">
+                    <li key={i} className="py-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="font-medium text-[#1E261B]">{ing.name}</span>
+                        <span className="text-[#525E4C] ml-1.5">({ing.aisle})</span>
+                      </div>
+                      <span className="font-mono-num font-semibold text-[#1E261B] shrink-0">
                         {ing.qty} {ing.unit}
                       </span>
                     </li>
@@ -1005,15 +1172,52 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
               </div>
 
               <div>
-                <h4 className="font-semibold text-[#A84A28] mb-2 text-xs uppercase tracking-wide">Method</h4>
-                <ol className="space-y-1.5 text-xs text-[#3C4637] list-decimal list-inside">
-                  {selectedRecipe.steps.map((s, i) => (
-                    <li key={i}>{s}</li>
+                <h4 className="font-semibold text-[#A84A28] mb-2.5 text-xs uppercase tracking-wide">
+                  Step-by-Step Instructions ({selectedRecipe.steps.length} steps)
+                </h4>
+                <ol className="space-y-2.5">
+                  {selectedRecipe.steps.map((stepText, i) => (
+                    <li
+                      key={i}
+                      className="p-3 rounded-xl bg-[#E9EFE0]/55 border border-[#CFD8C0] flex items-start gap-3 text-xs sm:text-[13px] text-[#1E261B] leading-relaxed"
+                    >
+                      <span className="w-6 h-6 rounded-lg bg-[#A84A28] text-white font-mono-num text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                        {i + 1}
+                      </span>
+                      <span className="flex-1 text-[#3C4637]">{stepText}</span>
+                    </li>
                   ))}
                 </ol>
               </div>
 
-              <div className="pt-2 flex flex-wrap gap-2">
+              {selectedRecipe.chefTips && selectedRecipe.chefTips.length > 0 && (
+                <div className="p-3.5 rounded-xl bg-[#FAFBF7]/80 border border-[#CFD8C0] space-y-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#A84A28]">
+                    <Lightbulb className="w-3.5 h-3.5" />
+                    <span>Chef Tips</span>
+                  </div>
+                  <ul className="space-y-1.5 text-xs text-[#3C4637] leading-relaxed">
+                    {selectedRecipe.chefTips.map((tip, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="text-[#A84A28] font-bold">•</span>
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {selectedRecipe.storageNote && (
+                <div className="p-3.5 rounded-xl bg-[#E9EFE0]/65 border border-[#CFD8C0] space-y-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#2F5B39]">
+                    <Archive className="w-3.5 h-3.5" />
+                    <span>Storage &amp; Reheating</span>
+                  </div>
+                  <p className="text-xs text-[#3C4637] leading-relaxed">{selectedRecipe.storageNote}</p>
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-[#D6DEC9] flex flex-wrap gap-2">
                 {(['breakfast', 'lunch', 'dinner', 'snack'] as MealSlot[]).map((slot) => (
                   <ForgeButton
                     key={slot}
@@ -1033,8 +1237,9 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }

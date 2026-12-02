@@ -156,6 +156,11 @@ export interface MealRecipe {
   carbs: number;
   fat: number;
   batchFriendly?: boolean;
+  difficulty?: 'Easy' | 'Moderate';
+  equipment?: string[];
+  prepNotes?: string;
+  chefTips?: string[];
+  storageNote?: string;
   ingredients: RecipeIngredient[];
   steps: string[];
 }

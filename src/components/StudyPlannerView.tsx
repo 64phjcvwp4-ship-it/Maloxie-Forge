@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   BookOpen,
@@ -13,11 +14,42 @@ import {
   RotateCcw,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { StudyPlannerState, StudyTask } from '../types/forge';
 import { formatShortDate, getMondayIso, getTodayIso } from '../data/seedData';
-import { ForgeButton } from './ForgeButton';
+import { ForgeButton, ForgeIconButton } from './ForgeButton';
 import AnimatedContent from '@/components/AnimatedContent';
+
+function playPomodoroDoneChime() {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [587.33, 783.99, 987.77].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.14 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.3);
+    });
+    window.setTimeout(() => {
+      void ctx.close().catch(() => {});
+    }, 800);
+  } catch {
+    // Ignore audio errors if Web Audio is blocked
+  }
+}
 
 interface StudyPlannerViewProps {
   state: StudyPlannerState;
@@ -48,6 +80,13 @@ export function StudyPlannerView({ state, onChange, onOpenMaloxieAi }: StudyPlan
   const [running, setRunning] = useState(false);
   const [pomodoroSubject, setPomodoroSubject] = useState(state.subjects[0]?.id || '');
   const [pomodoroNote, setPomodoroNote] = useState('');
+  const [pomodoroEndedInfo, setPomodoroEndedInfo] = useState<{
+    mode: 'focus' | 'short' | 'long';
+    minutes: number;
+    subjectLabel: string;
+    note: string;
+    endedAt: string;
+  } | null>(null);
 
   // New Course / Grade / Exam inputs
   const [courseName, setCourseName] = useState('');
@@ -66,20 +105,55 @@ export function StudyPlannerView({ state, onChange, onOpenMaloxieAi }: StudyPlan
 
   useEffect(() => {
     if (!running) return;
-    const id = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          return 0;
-        }
-        return prev - 1;
+    if (secondsLeft <= 0) {
+      setRunning(false);
+      const mins =
+        timerMode === 'focus'
+          ? state.pomodoroSettings.focusMin
+          : timerMode === 'short'
+          ? state.pomodoroSettings.shortBreakMin
+          : state.pomodoroSettings.longBreakMin;
+      const sub = state.subjects.find((s) => s.id === pomodoroSubject);
+      setPomodoroEndedInfo({
+        mode: timerMode,
+        minutes: mins,
+        subjectLabel: sub ? `${sub.code} — ${sub.name}` : 'General Study',
+        note: pomodoroNote.trim(),
+        endedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       });
+      playPomodoroDoneChime();
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
-    return () => window.clearInterval(id);
-  }, [running]);
+    return () => window.clearTimeout(id);
+  }, [
+    running,
+    secondsLeft,
+    timerMode,
+    pomodoroSubject,
+    pomodoroNote,
+    state.pomodoroSettings.focusMin,
+    state.pomodoroSettings.shortBreakMin,
+    state.pomodoroSettings.longBreakMin,
+    state.subjects,
+  ]);
+
+  useEffect(() => {
+    if (!pomodoroEndedInfo) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPomodoroEndedInfo(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pomodoroEndedInfo]);
 
   const switchTimerMode = (mode: 'focus' | 'short' | 'long') => {
     setRunning(false);
+    setPomodoroEndedInfo(null);
     setTimerMode(mode);
     const mins =
       mode === 'focus'
@@ -619,7 +693,19 @@ export function StudyPlannerView({ state, onChange, onOpenMaloxieAi }: StudyPlan
                   size="lg"
                   tint="#7F011F"
                   opacity={0.92}
-                  onClick={() => setRunning((r) => !r)}
+                  onClick={() => {
+                    setPomodoroEndedInfo(null);
+                    if (!running && secondsLeft <= 0) {
+                      const mins =
+                        timerMode === 'focus'
+                          ? state.pomodoroSettings.focusMin
+                          : timerMode === 'short'
+                          ? state.pomodoroSettings.shortBreakMin
+                          : state.pomodoroSettings.longBreakMin;
+                      setSecondsLeft(mins * 60);
+                    }
+                    setRunning((r) => !r);
+                  }}
                   className="text-white font-semibold text-sm"
                 >
                   {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -1108,6 +1194,152 @@ export function StudyPlannerView({ state, onChange, onOpenMaloxieAi }: StudyPlan
           </div>
         )}
       </AnimatedContent>
+
+      {/* Pomodoro Timer Ended Pop Block */}
+      {createPortal(
+        <AnimatePresence>
+          {pomodoroEndedInfo && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setPomodoroEndedInfo(null)}
+              className="fixed inset-0 z-[60] bg-[#1F1215]/45 backdrop-blur-sm flex items-center justify-center p-4"
+            >
+              <motion.div
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="pomodoro-ended-title"
+                initial={{ opacity: 0, scale: 0.92, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94, y: 8 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                onClick={(e) => e.stopPropagation()}
+                className="max-w-sm w-full rounded-3xl glass-board-study border border-[#7F011F]/35 p-6 space-y-4 shadow-2xl"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl glass-board-study-accent flex items-center justify-center text-white shrink-0">
+                      <Clock className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7F011F]">
+                        {pomodoroEndedInfo.mode === 'focus'
+                          ? 'Focus Complete'
+                          : pomodoroEndedInfo.mode === 'short'
+                          ? 'Short Break Complete'
+                          : 'Long Break Complete'}
+                      </div>
+                      <h2
+                        id="pomodoro-ended-title"
+                        className="text-xl font-bold text-[#1F1215] tracking-tight"
+                      >
+                        Time ended
+                      </h2>
+                    </div>
+                  </div>
+                  <ForgeIconButton
+                    iconSize="sm"
+                    tint="#F3E7C8"
+                    opacity={0.85}
+                    onClick={() => setPomodoroEndedInfo(null)}
+                    aria-label="Close timer alert"
+                    className="text-[#5C4348] hover:text-[#1F1215] shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </ForgeIconButton>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#F5EBD0]/70 border border-[#E2D0A4] flex items-center justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <div className="text-[#6E5258]">Session Duration</div>
+                    <div className="font-mono-num font-semibold text-sm text-[#1F1215]">
+                      {pomodoroEndedInfo.minutes} min
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[#6E5258]">Ended At</div>
+                    <div className="font-mono-num font-semibold text-sm text-[#7F011F]">
+                      {pomodoroEndedInfo.endedAt}
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-sm text-[#5C4348] leading-relaxed">
+                  {pomodoroEndedInfo.mode === 'focus' ? (
+                    <>
+                      Your focus block for{' '}
+                      <span className="font-semibold text-[#1F1215]">{pomodoroEndedInfo.subjectLabel}</span>
+                      {pomodoroEndedInfo.note ? ` (${pomodoroEndedInfo.note})` : ''} has ended.
+                    </>
+                  ) : (
+                    <>Your break timer has ended. Ready to start your next focus block?</>
+                  )}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  {pomodoroEndedInfo.mode === 'focus' ? (
+                    <>
+                      <ForgeButton
+                        size="md"
+                        tint="#2D5F4E"
+                        opacity={0.94}
+                        onClick={() => {
+                          logCurrentSession();
+                          setPomodoroEndedInfo(null);
+                        }}
+                        className="flex-1 text-white font-semibold text-xs whitespace-nowrap"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        Log Session
+                      </ForgeButton>
+                      <ForgeButton
+                        size="md"
+                        tint="#7F011F"
+                        opacity={0.92}
+                        onClick={() => {
+                          switchTimerMode('short');
+                          setRunning(true);
+                        }}
+                        className="text-white font-semibold text-xs whitespace-nowrap shrink-0"
+                      >
+                        Start Break
+                      </ForgeButton>
+                    </>
+                  ) : (
+                    <>
+                      <ForgeButton
+                        size="md"
+                        tint="#7F011F"
+                        opacity={0.92}
+                        onClick={() => {
+                          switchTimerMode('focus');
+                          setRunning(true);
+                        }}
+                        className="flex-1 text-white font-semibold text-xs whitespace-nowrap"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        Start Focus
+                      </ForgeButton>
+                      <ForgeButton
+                        size="md"
+                        tint="#F3E7C8"
+                        opacity={0.85}
+                        onClick={() => switchTimerMode(timerMode)}
+                        className="text-[#1F1215] font-semibold text-xs whitespace-nowrap shrink-0"
+                      >
+                        Dismiss
+                      </ForgeButton>
+                    </>
+                  )}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </div>
   );
 }

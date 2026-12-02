@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Activity,
   Award,
@@ -14,7 +15,9 @@ import {
   Target,
   Trash2,
   Trophy,
+  X,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Bar,
   BarChart,
@@ -90,6 +93,35 @@ function fromDisplayWeight(val: number, unit: 'kg' | 'lbs'): number {
   return Number((val / 2.20462).toFixed(2));
 }
 
+function playRestDoneChime() {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [660, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.14 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.26);
+    });
+    window.setTimeout(() => {
+      void ctx.close().catch(() => {});
+    }, 650);
+  } catch {
+    // Ignore audio errors if autoplay/Web Audio is restricted
+  }
+}
+
 export function WorkoutLogView({
   preferredWeightUnit,
   onChangeWeightUnit,
@@ -152,6 +184,7 @@ export function WorkoutLogView({
   const [restRemaining, setRestRemaining] = useState(0);
   const [restRunning, setRestRunning] = useState(false);
   const [restLabel, setRestLabel] = useState('Rest Timer');
+  const [restExpiredOpen, setRestExpiredOpen] = useState(false);
 
   // Save Feedback
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
@@ -171,19 +204,31 @@ export function WorkoutLogView({
 
   useEffect(() => {
     if (!restRunning) return;
-    const id = window.setInterval(() => {
-      setRestRemaining((prev) => {
-        if (prev <= 1) {
-          setRestRunning(false);
-          return 0;
-        }
-        return prev - 1;
-      });
+    if (restRemaining <= 0) {
+      setRestRunning(false);
+      setRestExpiredOpen(true);
+      playRestDoneChime();
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setRestRemaining((prev) => Math.max(0, prev - 1));
     }, 1000);
-    return () => window.clearInterval(id);
-  }, [restRunning]);
+    return () => window.clearTimeout(id);
+  }, [restRunning, restRemaining]);
+
+  useEffect(() => {
+    if (!restExpiredOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setRestExpiredOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [restExpiredOpen]);
 
   const startRestTimer = (seconds: number, exerciseName: string) => {
+    setRestExpiredOpen(false);
     setRestRemaining(Math.max(15, seconds));
     setRestLabel(exerciseName);
     setRestRunning(true);
@@ -458,6 +503,7 @@ export function WorkoutLogView({
               tint="#1B1B22"
               opacity={0.85}
               onClick={() => {
+                setRestExpiredOpen(false);
                 if (restRemaining === 0) setRestRemaining(90);
                 setRestRunning((r) => !r);
               }}
@@ -470,7 +516,10 @@ export function WorkoutLogView({
               size="xs"
               tint="#1B1B22"
               opacity={0.85}
-              onClick={() => setRestRemaining((prev) => prev + 30)}
+              onClick={() => {
+                setRestExpiredOpen(false);
+                setRestRemaining((prev) => prev + 30);
+              }}
               className="font-mono-num text-[#E89B3C] font-semibold text-xs"
             >
               +30s
@@ -482,6 +531,7 @@ export function WorkoutLogView({
               onClick={() => {
                 setRestRunning(false);
                 setRestRemaining(0);
+                setRestExpiredOpen(false);
               }}
               className="text-[#A39F99] hover:text-[#F3F1EE]"
               aria-label="Reset rest timer"
@@ -1318,6 +1368,94 @@ export function WorkoutLogView({
           </div>
         )}
       </AnimatedContent>
+
+      {/* Rest Timer Finished Pop Block */}
+      {createPortal(
+        <AnimatePresence>
+          {restExpiredOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setRestExpiredOpen(false)}
+              className="fixed inset-0 z-[60] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+            >
+            <motion.div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="rest-timer-finished-title"
+              initial={{ opacity: 0, scale: 0.92, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 8 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-sm w-full rounded-3xl glass-board-workout border border-[#E89B3C]/45 p-6 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl glass-board-workout-accent flex items-center justify-center text-[#E89B3C] shrink-0">
+                    <Clock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#E89B3C]">
+                      Rest Complete
+                    </div>
+                    <h2
+                      id="rest-timer-finished-title"
+                      className="text-xl font-bold text-[#F3F1EE] tracking-tight"
+                    >
+                      Time is up
+                    </h2>
+                  </div>
+                </div>
+                <ForgeIconButton
+                  iconSize="sm"
+                  tint="#1B1B22"
+                  opacity={0.85}
+                  onClick={() => setRestExpiredOpen(false)}
+                  aria-label="Close rest alert"
+                  className="text-[#A39F99] hover:text-[#F3F1EE] shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </ForgeIconButton>
+              </div>
+
+              <p className="text-sm text-[#C7C2BA] leading-relaxed">
+                Your rest timer for <span className="font-semibold text-[#F3F1EE]">{restLabel}</span> has finished.
+                Step back under the bar when you&apos;re ready.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <ForgeButton
+                  size="md"
+                  tint="#E89B3C"
+                  opacity={0.95}
+                  onClick={() => setRestExpiredOpen(false)}
+                  className="flex-1 text-[#1A0E04] font-semibold text-xs whitespace-nowrap"
+                >
+                  Back to Set
+                </ForgeButton>
+                <ForgeButton
+                  size="md"
+                  tint="#1B1B22"
+                  opacity={0.9}
+                  onClick={() => {
+                    setRestExpiredOpen(false);
+                    setRestRemaining(30);
+                    setRestRunning(true);
+                  }}
+                  className="text-[#F3F1EE] font-semibold text-xs whitespace-nowrap shrink-0"
+                >
+                  +30s Rest
+                </ForgeButton>
+              </div>
+            </motion.div>
+          </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </div>
   );
 }
