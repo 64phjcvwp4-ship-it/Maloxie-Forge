@@ -70,46 +70,47 @@ export function SignInHome({
   return (
     <div
       data-theme="light"
-      className="relative z-10 min-h-dvh h-dvh overflow-y-auto overflow-x-hidden px-5 py-8 sm:px-10 sm:py-12 flex flex-col justify-center"
+      className="relative z-10 h-dvh overflow-y-auto overflow-x-hidden overscroll-y-contain"
     >
-      <AnimatedContent
-        trigger="mount"
-        distance={10}
-        duration={0.3}
-        stagger={0.04}
-        scale={1}
-        className="w-full max-w-6xl mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-center"
-      >
-        {/* Left Column: MetallicPaint Hero Logo + Sign-In Proposition */}
-        <section className="lg:col-span-7 glass-board rounded-3xl p-6 sm:p-9 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-            <div className="relative w-full max-w-[230px] sm:w-[210px] aspect-[4/3] bg-transparent shrink-0 flex items-center justify-center">
-              {typeof document !== 'undefined' &&
-              Boolean(document.createElement('canvas').getContext('webgl2')) ? (
-                <MetallicPaint
-                  imageSrc="/assets/aistudio/maloxie-logo_5b8c7c60.png"
-                  backgroundColor="transparent"
-                  lightMode
-                  color="#e4e4e7"
-                  scale={0.86}
-                  density={2.2}
-                  softness={0.14}
-                  dispersion={0.28}
-                  distortion={0.05}
-                  edgeBend={0.65}
-                  speed={0.85}
-                  mouseTilt={0.6}
-                  dpr={1.5}
-                  className="w-full h-full"
-                />
-              ) : (
-                <img
-                  src="/assets/aistudio/maloxie-logo_5b8c7c60.png"
-                  alt="Maloxie Forge"
-                  className="w-24 h-24 object-contain"
-                />
-              )}
-            </div>
+      <div className="min-h-full w-full px-5 py-7 sm:px-10 sm:py-12 flex flex-col">
+        <AnimatedContent
+          trigger="mount"
+          distance={10}
+          duration={0.3}
+          stagger={0.04}
+          scale={1}
+          className="w-full max-w-6xl mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-center"
+        >
+          {/* Left Column: MetallicPaint Hero Logo + Sign-In Proposition */}
+          <section className="lg:col-span-7 glass-board rounded-3xl p-6 sm:p-9 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+              <div className="relative mx-auto sm:mx-0 w-full max-w-[200px] sm:max-w-[230px] sm:w-[210px] aspect-[4/3] bg-transparent shrink-0 flex items-center justify-center">
+                {typeof document !== 'undefined' &&
+                Boolean(document.createElement('canvas').getContext('webgl2')) ? (
+                  <MetallicPaint
+                    imageSrc="/assets/aistudio/maloxie-logo_5b8c7c60.png"
+                    backgroundColor="transparent"
+                    lightMode
+                    color="#e4e4e7"
+                    scale={0.86}
+                    density={2.2}
+                    softness={0.14}
+                    dispersion={0.28}
+                    distortion={0.05}
+                    edgeBend={0.65}
+                    speed={0.85}
+                    mouseTilt={0.6}
+                    dpr={1.5}
+                    className="w-full h-full"
+                  />
+                ) : (
+                  <img
+                    src="/assets/aistudio/maloxie-logo_5b8c7c60.png"
+                    alt="Maloxie Forge"
+                    className="w-24 h-24 object-contain"
+                  />
+                )}
+              </div>
 
             <div className="space-y-2 min-w-0">
               <div className="text-xs font-medium text-zinc-500">Maloxie Forge</div>
@@ -192,7 +193,8 @@ export function SignInHome({
             })}
           </div>
         </aside>
-      </AnimatedContent>
+        </AnimatedContent>
+      </div>
     </div>
   );
 }

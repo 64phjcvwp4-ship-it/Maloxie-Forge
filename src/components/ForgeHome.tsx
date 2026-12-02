@@ -22,6 +22,7 @@ import type {
 } from '../types/forge';
 import { BUILT_IN_RECIPES, getTodayIso } from '../data/seedData';
 import { ForgeButton } from './ForgeButton';
+import { PWAInstallButton } from './PWAInstallButton';
 import AnimatedContent from '@/components/AnimatedContent';
 
 interface ForgeHomeProps {
@@ -212,6 +213,7 @@ export function ForgeHome({
                 <ArrowRight className="w-3.5 h-3.5" />
               </ForgeButton>
             )}
+            <PWAInstallButton compact />
           </div>
         </header>
 
