@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -12,6 +13,10 @@ import MetallicPaint from '@/components/MetallicPaint';
 import AnimatedContent from '@/components/AnimatedContent';
 import { ForgeButton } from './ForgeButton';
 import { PWAInstallButton } from './PWAInstallButton';
+import { ContactButton } from './ContactButton';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useLanguage } from '../contexts/LanguageContext';
+import type { ToolId } from '../types/forge';
 
 interface SignInHomeProps {
   authLoading: boolean;
@@ -19,46 +24,21 @@ interface SignInHomeProps {
   authError: string | null;
   onDismissError: () => void;
   onSignIn: () => void;
+  onEnterDemo: () => void;
 }
 
-const SUITE_MODULES = [
-  {
-    index: '01',
-    title: 'Maloxie AI',
-    detail: 'Built-in intelligence reading your live logs across all five tools.',
-    icon: Sparkles,
-  },
-  {
-    index: '02',
-    title: 'Study Planner',
-    detail: 'Time-blocked schedules, Pomodoro focus timer, and weighted grades.',
-    icon: BookOpen,
-  },
-  {
-    index: '03',
-    title: 'Meal Planner',
-    detail: 'Multi-week meal calendar, macro targets, recipes, and grocery scaling.',
-    icon: Utensils,
-  },
-  {
-    index: '04',
-    title: 'Workout Log',
-    detail: 'Set-by-set overload tracking, rest timer alerts, and auto PRs.',
-    icon: Dumbbell,
-  },
-  {
-    index: '05',
-    title: 'Body Progress',
-    detail: 'Weight trajectories, 8-site tape logs, clothing fit, and milestones.',
-    icon: Scale,
-  },
-  {
-    index: '06',
-    title: 'Habit Tracker',
-    detail: '7-day consistency grid, streak freezes, and timed habit reminders.',
-    icon: Flame,
-  },
-] as const;
+const SUITE_MODULES: {
+  index: string;
+  id: Exclude<ToolId, 'home'>;
+  icon: typeof Sparkles;
+}[] = [
+  { index: '01', id: 'ai', icon: Sparkles },
+  { index: '02', id: 'planner', icon: BookOpen },
+  { index: '03', id: 'meals', icon: Utensils },
+  { index: '04', id: 'workout', icon: Dumbbell },
+  { index: '05', id: 'body', icon: Scale },
+  { index: '06', id: 'habits', icon: Flame },
+];
 
 export function SignInHome({
   authLoading,
@@ -66,63 +46,83 @@ export function SignInHome({
   authError,
   onDismissError,
   onSignIn,
+  onEnterDemo,
 }: SignInHomeProps) {
+  const { t } = useLanguage();
+  const logoWrapRef = useRef<HTMLDivElement>(null);
+  const [webglOk, setWebglOk] = useState(
+    () =>
+      typeof document !== 'undefined' &&
+      Boolean(document.createElement('canvas').getContext('webgl2')),
+  );
+
+  useEffect(() => {
+    const wrap = logoWrapRef.current;
+    if (!wrap || !webglOk) return;
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      setWebglOk(false);
+    };
+    wrap.addEventListener('webglcontextlost', onLost, true);
+    return () => wrap.removeEventListener('webglcontextlost', onLost, true);
+  }, [webglOk]);
+
   return (
     <div
       data-theme="light"
-      className="relative z-10 h-dvh overflow-y-auto overflow-x-hidden overscroll-y-contain"
+      className="relative z-10 min-h-dvh h-dvh overflow-y-auto overflow-x-hidden px-5 py-8 sm:px-10 sm:py-12 flex flex-col justify-center"
     >
-      <div className="min-h-full w-full px-5 py-7 sm:px-10 sm:py-12 flex flex-col">
-        <AnimatedContent
-          trigger="mount"
-          distance={10}
-          duration={0.3}
-          stagger={0.04}
-          scale={1}
-          className="w-full max-w-6xl mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-center"
-        >
-          {/* Left Column: MetallicPaint Hero Logo + Sign-In Proposition */}
-          <section className="lg:col-span-7 glass-board rounded-3xl p-6 sm:p-9 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-              <div className="relative mx-auto sm:mx-0 w-full max-w-[200px] sm:max-w-[230px] sm:w-[210px] aspect-[4/3] bg-transparent shrink-0 flex items-center justify-center">
-                {typeof document !== 'undefined' &&
-                Boolean(document.createElement('canvas').getContext('webgl2')) ? (
-                  <MetallicPaint
-                    imageSrc="/assets/aistudio/maloxie-logo_5b8c7c60.png"
-                    backgroundColor="transparent"
-                    lightMode
-                    color="#e4e4e7"
-                    scale={0.86}
-                    density={2.2}
-                    softness={0.14}
-                    dispersion={0.28}
-                    distortion={0.05}
-                    edgeBend={0.65}
-                    speed={0.85}
-                    mouseTilt={0.6}
-                    dpr={1.5}
-                    className="w-full h-full"
-                  />
-                ) : (
-                  <img
-                    src="/assets/aistudio/maloxie-logo_5b8c7c60.png"
-                    alt="Maloxie Forge"
-                    className="w-24 h-24 object-contain"
-                  />
-                )}
-              </div>
+      <AnimatedContent
+        trigger="mount"
+        distance={10}
+        duration={0.3}
+        stagger={0.04}
+        scale={1}
+        className="w-full max-w-6xl mx-auto my-auto grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-center"
+      >
+        {/* Left Column: MetallicPaint Hero Logo + Sign-In Proposition */}
+        <section className="lg:col-span-7 glass-board rounded-3xl p-6 sm:p-9 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+            <div
+              ref={logoWrapRef}
+              className="relative w-full max-w-[230px] sm:w-[210px] aspect-[4/3] bg-transparent shrink-0 flex items-center justify-center"
+            >
+              {webglOk ? (
+                <MetallicPaint
+                  imageSrc="/assets/aistudio/maloxie-logo_5b8c7c60.png"
+                  backgroundColor="transparent"
+                  lightMode
+                  color="#e4e4e7"
+                  scale={0.86}
+                  density={2.0}
+                  softness={0.14}
+                  dispersion={0.22}
+                  distortion={0.04}
+                  edgeBend={0.6}
+                  speed={0.65}
+                  mouseTilt={0.45}
+                  dpr={1}
+                  className="w-full h-full"
+                />
+              ) : (
+                <img
+                  src="/assets/aistudio/maloxie-logo_5b8c7c60.png"
+                  alt="Maloxie Forge"
+                  className="w-24 h-24 object-contain"
+                />
+              )}
+            </div>
 
             <div className="space-y-2 min-w-0">
               <div className="text-xs font-medium text-zinc-500">Maloxie Forge</div>
               <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 leading-[1.08] [text-wrap:balance]">
-                Sign in to open your unified workspace.
+                {t.signIn.heroTitle}
               </h1>
             </div>
           </div>
 
           <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-2xl">
-            Study planning, meal prep, strength logging, body measurements, daily habits, and Maloxie AI live
-            under one Google sign-in with real-time cloud sync and offline caching.
+            {t.signIn.heroDescription}
           </p>
 
           {authError && (
@@ -133,42 +133,50 @@ export function SignInHome({
                 onClick={onDismissError}
                 className="font-semibold text-rose-950 hover:underline whitespace-nowrap shrink-0"
               >
-                Dismiss
+                {t.auth.dismiss}
               </button>
             </div>
           )}
 
-          <div className="pt-1 flex flex-wrap items-center gap-3">
-            <ForgeButton
-              size="lg"
-              disabled={authLoading || signingIn}
-              tint="#09090b"
-              opacity={0.95}
-              onClick={onSignIn}
-              className="text-white font-semibold text-sm whitespace-nowrap shrink-0"
-            >
-              <LogIn className="w-4 h-4 shrink-0" />
-              <span>{signingIn ? 'Signing in...' : 'Sign in with Google'}</span>
-              <ArrowRight className="w-4 h-4 shrink-0" />
-            </ForgeButton>
+          <div className="pt-1 space-y-3">
+            <div className="flex flex-wrap items-center gap-3.5">
+              <ForgeButton
+                size="lg"
+                disabled={authLoading || signingIn}
+                tint="#09090b"
+                opacity={0.95}
+                onClick={onSignIn}
+                className="text-white font-semibold text-sm whitespace-nowrap shrink-0"
+              >
+                <LogIn className="w-4 h-4 shrink-0" />
+                <span>{signingIn ? t.auth.signingIn : t.auth.signInGoogle}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </ForgeButton>
 
-            <div className="w-full sm:w-auto sm:min-w-[180px]">
-              <PWAInstallButton />
+              <button
+                type="button"
+                onClick={onEnterDemo}
+                className="text-xs font-medium text-zinc-500 hover:text-zinc-950 underline-offset-4 hover:underline transition px-1.5 py-1 whitespace-nowrap"
+              >
+                {t.auth.useDemo}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <PWAInstallButton fullWidth={false} />
+              <ContactButton fullWidth={false} />
+              <LanguageSwitcher compact className="min-w-[132px]" />
             </div>
           </div>
 
-          <p className="text-xs text-zinc-500 pt-1">
-            Private per-account workspace · Synced across desktop, iPad, and mobile
-          </p>
+          <p className="text-xs text-zinc-500 pt-1">{t.signIn.footerNote}</p>
         </section>
 
         {/* Right Column: Suite Overview List */}
         <aside className="lg:col-span-5 glass-board rounded-3xl p-6 sm:p-7 space-y-4">
           <div className="space-y-1">
-            <h2 className="text-lg font-semibold text-zinc-950">Included in your workspace</h2>
-            <p className="text-xs text-zinc-500">
-              Six connected tools unlocked immediately after signing in.
-            </p>
+            <h2 className="text-lg font-semibold text-zinc-950">{t.signIn.includedTitle}</h2>
+            <p className="text-xs text-zinc-500">{t.signIn.includedSubtitle}</p>
           </div>
 
           <div className="divide-y divide-zinc-950/10">
@@ -184,17 +192,18 @@ export function SignInHome({
                       <span className="font-mono-num text-[11px] font-medium text-zinc-400">
                         {mod.index}.
                       </span>
-                      <span className="text-sm font-semibold text-zinc-950">{mod.title}</span>
+                      <span className="text-sm font-semibold text-zinc-950">{t.nav[mod.id]}</span>
                     </div>
-                    <p className="text-xs text-zinc-600 leading-relaxed mt-0.5">{mod.detail}</p>
+                    <p className="text-xs text-zinc-600 leading-relaxed mt-0.5">
+                      {t.signIn.modules[mod.id]}
+                    </p>
                   </div>
                 </div>
               );
             })}
           </div>
         </aside>
-        </AnimatedContent>
-      </div>
+      </AnimatedContent>
     </div>
   );
 }

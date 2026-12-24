@@ -1,9 +1,16 @@
+import { getAnalytics, isSupported, type Analytics } from 'firebase/analytics';
 import { initializeApp } from 'firebase/app';
 import {
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
   getAuth,
   GoogleAuthProvider,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  setPersistence,
   signInWithPopup,
   signOut,
+  type Auth,
   type User,
 } from 'firebase/auth';
 import {
@@ -18,28 +25,64 @@ import {
   setDoc,
   type Firestore,
 } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyA9-XaR6nPTOpshgc_qUS4lmQSKC6-I6wY',
+  authDomain: 'maloxie-forge.firebaseapp.com',
+  projectId: 'maloxie-forge',
+  storageBucket: 'maloxie-forge.firebasestorage.app',
+  messagingSenderId: '1065571772481',
+  appId: '1:1065571772481:web:c993f533eadbdd7d3c3ec0',
+  measurementId: 'G-4X32HN4PHD',
+};
 
 const app = initializeApp(firebaseConfig);
 
+export let analytics: Analytics | null = null;
+if (typeof window !== 'undefined') {
+  void isSupported()
+    .then((supported) => {
+      if (supported) {
+        analytics = getAnalytics(app);
+      }
+    })
+    .catch(() => {
+      // Analytics is optional and may be blocked in restricted browsers/frames.
+    });
+}
+
 function createFirestoreClient(): Firestore {
   try {
-    return initializeFirestore(
-      app,
-      {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
-      },
-      firebaseConfig.firestoreDatabaseId,
-    );
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
   } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    return getFirestore(app);
+  }
+}
+
+function createPersistentAuth(): Auth {
+  if (typeof window === 'undefined') {
+    return getAuth(app);
+  }
+  try {
+    return initializeAuth(app, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+  } catch {
+    const fallbackAuth = getAuth(app);
+    void setPersistence(fallbackAuth, browserLocalPersistence).catch(() => {
+      // Keep default persistence if browser blocks local storage.
+    });
+    return fallbackAuth;
   }
 }
 
 export const db = createFirestoreClient();
-export const auth = getAuth(app);
+export const auth = createPersistentAuth();
 const googleProvider = new GoogleAuthProvider();
 
 export enum OperationType {
@@ -95,6 +138,9 @@ export function handleFirestoreError(
 }
 
 export async function testFirestoreConnection(): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return false;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return true;

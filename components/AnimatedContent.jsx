@@ -210,7 +210,7 @@ const AnimatedContent = ({
   ]);
 
   return (
-    <div ref={ref} className={className} style={{ visibility: 'hidden', ...style }} {...props}>
+    <div ref={ref} className={className} style={{ visibility: trigger === 'mount' ? 'visible' : 'hidden', ...style }} {...props}>
       {children}
     </div>
   );

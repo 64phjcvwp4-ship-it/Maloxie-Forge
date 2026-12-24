@@ -58,7 +58,10 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}'],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
+          globPatterns: ['**/*.{js,mjs,css,html,ico,svg,png,jpg,jpeg,webp,woff,woff2}'],
           globIgnores: [
             '**/assets/aistudio/*.html',
             '**/assets/aistudio/*.css',
@@ -66,9 +69,9 @@ export default defineConfig(() => {
             '**/assets/aistudio/*.mjs',
             '**/assets/aistudio/*.mp4',
           ],
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/__\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

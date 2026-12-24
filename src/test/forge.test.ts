@@ -27,6 +27,14 @@ import {
   type ForgeAlertPayload,
 } from '../lib/notifications';
 import type { HabitItem } from '../types/forge';
+import { LANGUAGE_OPTIONS, TRANSLATIONS } from '../i18n/translations';
+import {
+  clearOfflineCache,
+  loadOfflineSnapshot,
+  loadOfflineUser,
+  saveOfflineSnapshot,
+  saveOfflineUser,
+} from '../lib/offlineCache';
 
 const ROOT = path.resolve(__dirname, '../..');
 
@@ -65,10 +73,66 @@ describe('PWA compliance and offline readiness', () => {
     expect(viteConfig).toContain('maloxie-images-cache');
   });
 
-  it('enables Firestore persistent offline local cache', () => {
+  it('enables Firestore persistent offline local cache and aggressive Workbox precaching', () => {
     const fb = fs.readFileSync(path.join(ROOT, 'src/lib/firebase.ts'), 'utf8');
     expect(fb).toContain('persistentLocalCache');
     expect(fb).toContain('persistentMultipleTabManager');
+
+    const viteConfig = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
+    expect(viteConfig).toContain('clientsClaim: true');
+    expect(viteConfig).toContain('skipWaiting: true');
+    expect(viteConfig).toContain('cleanupOutdatedCaches: true');
+    expect(viteConfig).toContain('png,jpg,jpeg,webp');
+  });
+
+  it('persists and clears offline user profile and workspace snapshot in localStorage', () => {
+    window.localStorage.clear();
+    expect(loadOfflineUser()).toBeNull();
+    expect(loadOfflineSnapshot()).toBeNull();
+
+    saveOfflineUser({
+      uid: 'u-offline-1',
+      displayName: 'Alex Forge',
+      email: 'alex@example.com',
+      photoURL: null,
+    });
+    expect(loadOfflineUser()?.email).toBe('alex@example.com');
+
+    saveOfflineSnapshot({
+      preferredWeightUnit: 'lbs',
+      bodyUnitSystem: 'imperial',
+      activeDeloadWeek: true,
+      bodyGoals: createSeedBodyGoals(),
+      studyState: createSeedStudyState(),
+      mealState: createSeedMealState(),
+      workouts: createSeedWorkouts(),
+      workoutTemplates: createSeedWorkoutTemplates(),
+      personalRecords: createSeedPRs(),
+      trainingGoals: createSeedTrainingGoals(),
+      weightLogs: createSeedWeightLogs(),
+      measurementLogs: createSeedMeasurementLogs(),
+      clothingSizes: createSeedClothingSizes(),
+      bodyWins: createSeedBodyWins(),
+      habits: createSeedHabits(),
+    });
+    const loaded = loadOfflineSnapshot();
+    expect(loaded?.preferredWeightUnit).toBe('lbs');
+    expect(loaded?.activeDeloadWeek).toBe(true);
+
+    clearOfflineCache();
+    expect(loadOfflineUser()).toBeNull();
+    expect(loadOfflineSnapshot()).toBeNull();
+  });
+
+  it('protects App boot from hanging offline and preloads lazy tool chunks when online', () => {
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    expect(appSrc).toContain('loadOfflineUser()');
+    expect(appSrc).toContain('loadOfflineSnapshot()');
+    expect(appSrc).toContain('saveOfflineSnapshot(');
+    expect(appSrc).toContain('authTimeout');
+    expect(appSrc).toContain("import('./components/StudyPlannerView')");
+    expect(appSrc).toContain("import('./components/MealPlannerView')");
+    expect(appSrc).toContain("import('./components/WorkoutLogView')");
   });
 });
 
@@ -154,6 +218,8 @@ describe('Responsive layout, portal z-index, and performance guards', () => {
       'src/components/WorkoutLogView.tsx',
       'src/components/StudyPlannerView.tsx',
       'src/components/PWAInstallButton.tsx',
+      'src/components/ContactButton.tsx',
+      'src/components/GettingStartedGuide.tsx',
       'src/components/AlertCenter.tsx',
     ];
     for (const rel of modalFiles) {
@@ -163,10 +229,14 @@ describe('Responsive layout, portal z-index, and performance guards', () => {
     }
   });
 
-  it('keeps WebGL glass buttons paused when idle and gates crosshair to fine pointers', () => {
+  it('renders pure-CSS glass buttons and backgrounds without extra WebGL contexts and gates crosshair to fine pointers', () => {
     const btnSrc = fs.readFileSync(path.join(ROOT, 'src/components/ForgeButton.tsx'), 'utf8');
-    expect(btnSrc).toContain('paused: true');
-    expect(btnSrc).toContain('seeThrough: 0');
+    expect(btnSrc).not.toContain('SoapBubble');
+    expect(btnSrc).toContain('hexToRgba');
+
+    const bgSrc = fs.readFileSync(path.join(ROOT, 'src/components/ForgeBackground.tsx'), 'utf8');
+    expect(bgSrc).not.toContain('FluxLines');
+    expect(bgSrc).toContain('radial-gradient');
 
     const crosshairSrc = fs.readFileSync(
       path.join(ROOT, 'src/components/ForgeCrosshair.tsx'),
@@ -218,15 +288,90 @@ describe('Recipe detail richness and built-in Maloxie AI engine', () => {
 });
 
 describe('Sign-in home gate and MetallicPaint logo', () => {
-  it('gates workspace tools behind user authentication and renders MetallicPaint logo', () => {
+  it('gates workspace tools behind user authentication (or demo mode) and renders MetallicPaint logo', () => {
     const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
-    expect(appSrc).toContain('if (!user)');
+    expect(appSrc).toContain('if (!displayUser && !demoMode)');
     expect(appSrc).toContain('<SignInHome');
+    expect(appSrc).toContain('<GettingStartedGuide');
 
     const signInSrc = fs.readFileSync(path.join(ROOT, 'src/components/SignInHome.tsx'), 'utf8');
     expect(signInSrc).toContain("from '@/components/MetallicPaint'");
     expect(signInSrc).toContain('/assets/aistudio/maloxie-logo_5b8c7c60.png');
-    expect(signInSrc).toContain('Sign in with Google');
+    expect(signInSrc).toContain('t.auth.signInGoogle');
+    expect(signInSrc).toContain('onEnterDemo');
+    expect(signInSrc).toContain('t.auth.useDemo');
+    expect(TRANSLATIONS.en.auth.signInGoogle).toBe('Sign in with Google');
   });
 });
 
+describe('Persistent sign-in, themed Maloxie app icons, visual guide, and demo mode', () => {
+  it('configures persistent Firebase Auth storage with popup redirect resolver', () => {
+    const fb = fs.readFileSync(path.join(ROOT, 'src/lib/firebase.ts'), 'utf8');
+    expect(fb).toContain('indexedDBLocalPersistence');
+    expect(fb).toContain('browserLocalPersistence');
+    expect(fb).toContain('browserPopupRedirectResolver');
+    expect(fb).toContain('initializeAuth(');
+  });
+
+  it('uses the real Maloxie logo on SVG and PNG app icons matching the obsidian theme', () => {
+    const svg = fs.readFileSync(path.join(ROOT, 'public/icon.svg'), 'utf8');
+    expect(svg).toContain('data:image/png;base64,');
+    expect(svg).toContain('maloxie-bg');
+    expect(svg).not.toContain('M114 148C114 134');
+
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    expect(html).toContain('href="/pwa-192x192.png"');
+    expect(html).toContain('href="/apple-touch-icon.png"');
+  });
+
+  it('provides localized demo mode and visual guide copy across all 6 languages', () => {
+    for (const opt of LANGUAGE_OPTIONS) {
+      const bundle = TRANSLATIONS[opt.code];
+      expect(bundle.auth.useDemo.length).toBeGreaterThan(0);
+      expect(bundle.auth.demoModeTitle.length).toBeGreaterThan(0);
+      expect(bundle.guide.modalTitle.length).toBeGreaterThan(0);
+      expect(bundle.guide.steps.study.title.length).toBeGreaterThan(0);
+      expect(bundle.guide.steps.meals.title.length).toBeGreaterThan(0);
+      expect(bundle.guide.steps.fitness.title.length).toBeGreaterThan(0);
+      expect(bundle.guide.steps.habitsAi.title.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('Android install option, support contact, and 6-language switcher', () => {
+  it('supports Android installation detection and platform tab instructions', () => {
+    const hookSrc = fs.readFileSync(path.join(ROOT, 'src/hooks/usePWAInstall.ts'), 'utf8');
+    expect(hookSrc).toContain('detectIsAndroid');
+    expect(hookSrc).toContain('isAndroid');
+
+    const pwaSrc = fs.readFileSync(path.join(ROOT, 'src/components/PWAInstallButton.tsx'), 'utf8');
+    expect(pwaSrc).toContain("platform === 'android'");
+    expect(pwaSrc).toContain("platform === 'ios'");
+    expect(pwaSrc).toContain('t.pwa.androidTab');
+    expect(pwaSrc).toContain('t.pwa.installNowAndroid');
+  });
+
+  it('provides a ContactButton targeting maloxieforge@gmail.com without window.open or window.alert', () => {
+    const contactSrc = fs.readFileSync(path.join(ROOT, 'src/components/ContactButton.tsx'), 'utf8');
+    expect(contactSrc).toContain('maloxieforge@gmail.com');
+    expect(contactSrc).toContain('mailto:');
+    expect(contactSrc).not.toContain('window.open');
+    expect(contactSrc).not.toContain('window.alert');
+  });
+
+  it('ships complete translations for English, French, Portuguese, Spanish, Italian, and Japanese', () => {
+    const codes = LANGUAGE_OPTIONS.map((opt) => opt.code);
+    expect(codes).toEqual(['en', 'fr', 'pt', 'es', 'it', 'ja']);
+
+    for (const opt of LANGUAGE_OPTIONS) {
+      const bundle = TRANSLATIONS[opt.code];
+      expect(bundle.nav.home.length).toBeGreaterThan(0);
+      expect(bundle.auth.signInGoogle.length).toBeGreaterThan(0);
+      expect(bundle.pwa.androidTab.length).toBeGreaterThan(0);
+      expect(bundle.pwa.androidStep1.length).toBeGreaterThan(0);
+      expect(bundle.contact.buttonLabel.length).toBeGreaterThan(0);
+      expect(bundle.alerts.offlineBanner.length).toBeGreaterThan(0);
+      expect(bundle.home.capacityHeading(75)).toContain('75');
+    }
+  });
+});

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Dumbbell,
   Flame,
+  HelpCircle,
   Scale,
   Sparkles,
   TrendingUp,
@@ -24,10 +25,16 @@ import { BUILT_IN_RECIPES, getTodayIso } from '../data/seedData';
 import { ForgeButton } from './ForgeButton';
 import { PWAInstallButton } from './PWAInstallButton';
 import AnimatedContent from '@/components/AnimatedContent';
+import { useLanguage } from '../contexts/LanguageContext';
+import { QuickExamplesStrip } from './GettingStartedGuide';
 
 interface ForgeHomeProps {
-  user: User | null;
+  user: Pick<User, 'displayName' | 'email' | 'photoURL'> | null;
+  demoMode?: boolean;
   authLoading: boolean;
+  showExamples?: boolean;
+  onDismissExamples?: () => void;
+  onOpenGuide?: () => void;
   onSignIn: () => void;
   onOpenTool: (tool: ToolId) => void;
   studyState: StudyPlannerState;
@@ -40,7 +47,11 @@ interface ForgeHomeProps {
 
 export function ForgeHome({
   user,
+  demoMode = false,
   authLoading,
+  showExamples = false,
+  onDismissExamples,
+  onOpenGuide,
   onSignIn,
   onOpenTool,
   studyState,
@@ -50,11 +61,12 @@ export function ForgeHome({
   targetWeightKg,
   habits,
 }: ForgeHomeProps) {
+  const { t, locale } = useLanguage();
   const today = getTodayIso();
   const now = new Date(`${today}T12:00:00`);
   const dayNumber = String(now.getDate()).padStart(2, '0');
-  const weekdayLabel = now.toLocaleDateString('en-US', { weekday: 'long' });
-  const monthLabel = now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const weekdayLabel = now.toLocaleDateString(locale, { weekday: 'long' });
+  const monthLabel = now.toLocaleDateString(locale, { month: 'short', year: 'numeric' });
 
   // Compute live cross-app summary metrics
   const todayStudyMinutes = studyState.sessions
@@ -105,66 +117,60 @@ export function ForgeHome({
   }[] = [
     {
       id: 'ai',
-      title: 'Maloxie AI',
-      kicker: 'Built-In Data Intelligence',
-      description:
-        'One unified assistant reading your live study blocks, macro deficits, PRs, body trends, and habit streaks.',
-      metricLabel: 'Coverage · Engine',
-      metricValue: 'All 5 Modules · Built-in',
+      title: t.nav.ai,
+      kicker: t.home.modules.ai.kicker,
+      description: t.home.modules.ai.desc,
+      metricLabel: t.home.modules.ai.metricLabel,
+      metricValue: t.home.modules.ai.metricValue,
       icon: Sparkles,
     },
     {
       id: 'planner',
-      title: 'Study Planner',
-      kicker: 'Academic Studio',
-      description:
-        'Time-blocked daily schedules, Pomodoro focus sessions, weighted grade ledger, exams, and printable sheets.',
-      metricLabel: 'Today focus · open tasks',
-      metricValue: `${(todayStudyMinutes / 60).toFixed(1)}h · ${openTasksCount} tasks`,
+      title: t.nav.planner,
+      kicker: t.home.modules.planner.kicker,
+      description: t.home.modules.planner.desc,
+      metricLabel: t.home.modules.planner.metricLabel,
+      metricValue: `${(todayStudyMinutes / 60).toFixed(1)}h · ${openTasksCount} ${t.home.openTasksSuffix}`,
       icon: BookOpen,
     },
     {
       id: 'meals',
-      title: 'Meal Planner',
-      kicker: 'Culinary & Macro Kitchen',
-      description:
-        'Multi-week meal calendar, curated recipe library, household-scaled grocery list, macro targets, and prep workflow.',
-      metricLabel: 'Planned today · target',
+      title: t.nav.meals,
+      kicker: t.home.modules.meals.kicker,
+      description: t.home.modules.meals.desc,
+      metricLabel: t.home.modules.meals.metricLabel,
       metricValue: `${todayKcal} / ${mealState.targets.calories} kcal`,
       icon: Utensils,
     },
     {
       id: 'workout',
-      title: 'Workout Log',
-      kicker: 'Strength & Overload',
-      description:
-        'Progressive overload set logger, live rest timer, auto-detected PRs & e1RM, deload toggles, and split templates.',
-      metricLabel: 'Latest session',
+      title: t.nav.workout,
+      kicker: t.home.modules.workout.kicker,
+      description: t.home.modules.workout.desc,
+      metricLabel: t.home.modules.workout.metricLabel,
       metricValue: latestWorkout
-        ? `${Math.round(latestWorkout.totalVolumeKg).toLocaleString()} kg · ${latestWorkout.totalSets} sets`
-        : 'Ready to log first session',
+        ? `${Math.round(latestWorkout.totalVolumeKg).toLocaleString(locale)} kg · ${latestWorkout.totalSets} sets`
+        : t.home.modules.workout.emptyValue,
       icon: Dumbbell,
     },
     {
       id: 'body',
-      title: 'Body Progress',
-      kicker: 'Measurements & Transformation',
-      description:
-        'Weight & body-fat trend charts, 8-site tape logs, progress photo comparison, clothing fit, and non-scale wins.',
-      metricLabel: 'Latest weigh-in',
+      title: t.nav.body,
+      kicker: t.home.modules.body.kicker,
+      description: t.home.modules.body.desc,
+      metricLabel: t.home.modules.body.metricLabel,
       metricValue: latestWeight
         ? `${latestWeight.weightKg.toFixed(1)} kg (${weightDelta > 0 ? `+${weightDelta}` : weightDelta} kg)`
-        : 'No weigh-ins yet',
+        : t.home.modules.body.emptyValue,
       icon: Scale,
     },
     {
       id: 'habits',
-      title: 'Habit Tracker',
-      kicker: 'Daily Rituals & Streaks',
-      description:
-        '7-day consistency grid, streak freeze tokens, custom notes & tags, local reminders, and daily streak tracking.',
-      metricLabel: 'Completed today',
-      metricValue: `${habitsDoneToday}/${habits.length} · ${topStreak}d top streak`,
+      title: t.nav.habits,
+      kicker: t.home.modules.habits.kicker,
+      description: t.home.modules.habits.desc,
+      metricLabel: t.home.modules.habits.metricLabel,
+      metricValue: `${habitsDoneToday}/${habits.length} · ${topStreak}d ${t.home.topStreakSuffix}`,
       icon: Flame,
     },
   ];
@@ -184,38 +190,58 @@ export function ForgeHome({
           <div className="space-y-1">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950">
               {user
-                ? `Welcome back, ${user.displayName?.split(' ')[0] || 'Maker'}`
-                : 'Maloxie Forge Overview'}
+                ? `${t.home.welcomePrefix}, ${user.displayName?.split(' ')[0] || 'Maker'}`
+                : t.home.overviewTitle}
             </h1>
-            <p className="text-sm text-zinc-600">
-              Study, nutrition, strength, body composition, and daily rituals synced in one glass workspace.
-            </p>
+            <p className="text-sm text-zinc-600">{t.home.overviewSubtitle}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {onOpenGuide && (
+              <button
+                type="button"
+                onClick={onOpenGuide}
+                className="glass-board-inset inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold text-zinc-700 hover:text-zinc-950 hover:bg-white/80 transition whitespace-nowrap"
+              >
+                <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.guide.buttonLabel}</span>
+              </button>
+            )}
+
             {user ? (
               <div className="glass-board-inset flex items-center gap-2.5 px-4 py-2 rounded-2xl text-xs">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span className="text-zinc-950 font-semibold">Cloud Sync Active</span>
+                <span className="text-zinc-950 font-semibold">{t.home.cloudSyncActive}</span>
                 <span className="text-zinc-400">·</span>
                 <span className="text-zinc-600 truncate max-w-[180px]">{user.email}</span>
               </div>
             ) : (
-              <ForgeButton
-                size="md"
-                disabled={authLoading}
-                tint="#09090b"
-                opacity={0.94}
-                onClick={onSignIn}
-                className="text-white font-semibold text-xs whitespace-nowrap shrink-0"
-              >
-                <span>Sign in with Google</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </ForgeButton>
+              <div className="flex flex-wrap items-center gap-2">
+                {demoMode && (
+                  <span className="glass-board-inset px-3 py-2 rounded-2xl text-xs font-medium text-zinc-600 whitespace-nowrap">
+                    {t.auth.demoModeBadge}
+                  </span>
+                )}
+                <ForgeButton
+                  size="md"
+                  disabled={authLoading}
+                  tint="#09090b"
+                  opacity={0.94}
+                  onClick={onSignIn}
+                  className="text-white font-semibold text-xs whitespace-nowrap shrink-0"
+                >
+                  <span>{t.auth.signInGoogle}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </ForgeButton>
+              </div>
             )}
             <PWAInstallButton compact />
           </div>
         </header>
+
+        {showExamples && onDismissExamples && (
+          <QuickExamplesStrip onOpenTool={onOpenTool} onDismiss={onDismissExamples} />
+        )}
 
         {/* Hero Bento Row: Monochrome Glass Momentum Spotlight + Today Agenda Glass Board */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
@@ -223,15 +249,15 @@ export function ForgeHome({
             <div className="space-y-4 flex-1 min-w-0">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white/10 border border-white/15 text-xs text-zinc-200 font-medium">
                 <TrendingUp className="w-3.5 h-3.5 text-white" />
-                <span>Daily Workspace Momentum</span>
+                <span>{t.home.dailyMomentum}</span>
               </div>
 
               <div className="space-y-1.5">
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
-                  Your workspace is at {dailyMomentumPct}% capacity today.
+                  {t.home.capacityHeading(dailyMomentumPct)}
                 </h2>
                 <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-lg">
-                  Combined progress across your daily study goal, habit check-ins, and planned macro intake.
+                  {t.home.momentumDesc}
                 </p>
               </div>
 
@@ -240,17 +266,17 @@ export function ForgeHome({
                   <div className="font-mono-num text-lg font-bold text-white">
                     {(todayStudyMinutes / 60).toFixed(1)}h
                   </div>
-                  <div className="text-[11px] text-zinc-300">Study Focus</div>
+                  <div className="text-[11px] text-zinc-300">{t.home.studyFocus}</div>
                 </div>
                 <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 backdrop-blur-md">
                   <div className="font-mono-num text-lg font-bold text-white">
                     {habitsDoneToday}/{habits.length}
                   </div>
-                  <div className="text-[11px] text-zinc-300">Habits Done</div>
+                  <div className="text-[11px] text-zinc-300">{t.home.habitsDone}</div>
                 </div>
                 <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 backdrop-blur-md">
                   <div className="font-mono-num text-lg font-bold text-white">{todayKcal}</div>
-                  <div className="text-[11px] text-zinc-300">Planned kcal</div>
+                  <div className="text-[11px] text-zinc-300">{t.home.plannedKcal}</div>
                 </div>
               </div>
 
@@ -263,7 +289,7 @@ export function ForgeHome({
                   className="text-zinc-950 font-semibold text-xs whitespace-nowrap"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Ask Maloxie AI</span>
+                  <span>{t.home.askMaloxieAi}</span>
                 </ForgeButton>
                 <ForgeButton
                   size="sm"
@@ -272,7 +298,7 @@ export function ForgeHome({
                   onClick={() => onOpenTool('planner')}
                   className="text-white font-semibold text-xs whitespace-nowrap"
                 >
-                  <span>Open Study Planner</span>
+                  <span>{t.home.openStudyPlanner}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </ForgeButton>
               </div>
@@ -303,7 +329,7 @@ export function ForgeHome({
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                 <span className="font-mono-num text-2xl font-bold text-white">{dailyMomentumPct}%</span>
-                <span className="text-[11px] text-zinc-300">Daily Pace</span>
+                <span className="text-[11px] text-zinc-300">{t.home.dailyPace}</span>
               </div>
             </div>
           </div>
@@ -324,7 +350,7 @@ export function ForgeHome({
                 type="button"
                 onClick={() => onOpenTool('planner')}
                 className="w-9 h-9 rounded-xl glass-board-inset flex items-center justify-center text-zinc-700 hover:text-zinc-950 transition"
-                aria-label="Open calendar schedule"
+                aria-label={t.aria.openCalendar}
               >
                 <Calendar className="w-4 h-4" />
               </button>
@@ -358,14 +384,16 @@ export function ForgeHome({
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-zinc-950 truncate">{task.title}</div>
-                      <div className="text-[11px] text-zinc-500 capitalize">{task.priority} priority</div>
+                      <div className="text-[11px] text-zinc-500 capitalize">
+                        {task.priority} {t.home.prioritySuffix}
+                      </div>
                     </div>
                     <ArrowRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                   </button>
                 ))
               ) : (
                 <div className="glass-board-inset rounded-2xl px-3.5 py-4 text-xs text-zinc-500">
-                  No scheduled study blocks yet for today.
+                  {t.home.noBlocksToday}
                 </div>
               )}
             </div>
@@ -380,7 +408,7 @@ export function ForgeHome({
             className="text-left glass-board glass-lift rounded-3xl p-5 flex flex-col justify-between gap-4"
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="text-xs font-medium text-zinc-500">Study Focus</span>
+              <span className="text-xs font-medium text-zinc-500">{t.home.studyFocus}</span>
               <span className="w-8 h-8 rounded-xl glass-board-inset flex items-center justify-center text-zinc-900 shrink-0">
                 <BookOpen className="w-4 h-4" />
               </span>
@@ -389,7 +417,7 @@ export function ForgeHome({
               {(todayStudyMinutes / 60).toFixed(1)}h
             </div>
             <div className="text-xs text-zinc-600 tabular-nums">
-              Goal {studyState.dailyStudyGoalHours}h · {openTasksCount} open tasks
+              {t.home.goalLabel} {studyState.dailyStudyGoalHours}h · {openTasksCount} {t.home.openTasksSuffix}
             </div>
           </button>
 
@@ -399,7 +427,7 @@ export function ForgeHome({
             className="text-left glass-board glass-lift rounded-3xl p-5 flex flex-col justify-between gap-4"
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="text-xs font-medium text-zinc-500">Daily Nutrition</span>
+              <span className="text-xs font-medium text-zinc-500">{t.home.dailyNutrition}</span>
               <span className="w-8 h-8 rounded-xl glass-board-inset flex items-center justify-center text-zinc-900 shrink-0">
                 <Utensils className="w-4 h-4" />
               </span>
@@ -408,7 +436,7 @@ export function ForgeHome({
               {todayKcal} kcal
             </div>
             <div className="text-xs text-zinc-600 tabular-nums">
-              Target {mealState.targets.calories} · {mealState.targets.protein}g P
+              {t.home.targetLabel} {mealState.targets.calories} · {mealState.targets.protein}g P
             </div>
           </button>
 
@@ -418,7 +446,7 @@ export function ForgeHome({
             className="text-left glass-board-home-accent glass-lift rounded-3xl p-5 flex flex-col justify-between gap-4 text-white"
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="text-xs font-medium text-zinc-300">Body Progress</span>
+              <span className="text-xs font-medium text-zinc-300">{t.home.bodyProgress}</span>
               <span className="w-8 h-8 rounded-xl bg-white/12 border border-white/20 flex items-center justify-center text-white shrink-0">
                 <Scale className="w-4 h-4" />
               </span>
@@ -428,8 +456,8 @@ export function ForgeHome({
             </div>
             <div className="text-xs text-zinc-300 tabular-nums">
               {targetWeightKg
-                ? `Delta ${weightDelta > 0 ? `+${weightDelta}` : weightDelta} kg · Goal ${targetWeightKg} kg`
-                : `${weightLogs.length} check-ins logged`}
+                ? `Δ ${weightDelta > 0 ? `+${weightDelta}` : weightDelta} kg · ${t.home.goalLabel} ${targetWeightKg} kg`
+                : `${weightLogs.length} ${t.home.checkInsLogged}`}
             </div>
           </button>
 
@@ -439,7 +467,7 @@ export function ForgeHome({
             className="text-left glass-board glass-lift rounded-3xl p-5 flex flex-col justify-between gap-4"
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="text-xs font-medium text-zinc-500">Habits &amp; Training</span>
+              <span className="text-xs font-medium text-zinc-500">{t.home.habitsTraining}</span>
               <span className="w-8 h-8 rounded-xl glass-board-inset flex items-center justify-center text-zinc-900 shrink-0">
                 <Flame className="w-4 h-4" />
               </span>
@@ -448,7 +476,7 @@ export function ForgeHome({
               {habitsDoneToday}/{habits.length}
             </div>
             <div className="text-xs text-zinc-600 tabular-nums">
-              {workouts.length} workouts · {topStreak}d top streak
+              {workouts.length} {t.home.workoutsLabel} · {topStreak}d {t.home.topStreakSuffix}
             </div>
           </button>
         </div>
@@ -482,7 +510,7 @@ export function ForgeHome({
                     <div className="font-mono-num text-zinc-950 font-semibold mt-0.5">{mod.metricValue}</div>
                   </div>
                   <span className="inline-flex items-center gap-1 font-semibold text-zinc-950 whitespace-nowrap shrink-0 group-hover:translate-x-0.5 transition-transform">
-                    Open
+                    {t.home.openAction}
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </div>

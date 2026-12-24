@@ -18,6 +18,7 @@ import {
   BookOpen,
   Dumbbell,
   Flame,
+  HelpCircle,
   Home,
   LogIn,
   LogOut,
@@ -97,10 +98,28 @@ import { useHabitReminders } from './hooks/useHabitReminders';
 import { AlertCenter } from './components/AlertCenter';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { ContactButton } from './components/ContactButton';
+import { LanguageSwitcher } from './components/LanguageSwitcher';
+import {
+  GettingStartedGuide,
+  hasDismissedExamples,
+  hasSeenGuide,
+  markExamplesDismissed,
+  markGuideSeen,
+} from './components/GettingStartedGuide';
+import { useLanguage } from './contexts/LanguageContext';
 import { SignInHome } from './components/SignInHome';
 import { ForgeButton, ForgeIconButton } from './components/ForgeButton';
 import { ForgeBackground } from './components/ForgeBackground';
 import { ForgeCrosshair } from './components/ForgeCrosshair';
+import {
+  clearOfflineCache,
+  loadOfflineSnapshot,
+  loadOfflineUser,
+  saveOfflineSnapshot,
+  saveOfflineUser,
+  type OfflineUserProfile,
+} from './lib/offlineCache';
 
 const NAV_ITEMS: { id: ToolId; label: string; icon: typeof Home; activeTint: string }[] = [
   { id: 'home', label: 'Home', icon: Home, activeTint: '#09090b' },
@@ -201,43 +220,76 @@ function calcE1RM(weightKg: number, reps: number): number {
 }
 
 export default function App() {
+  const { t } = useLanguage();
   const [activeTool, setActiveTool] = useState<ToolId>('home');
   const [aiScope, setAiScope] = useState<MaloxieScope>('all');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Auth State
+  // Auth State (instant offline fallback profile so Home page opens offline immediately)
   const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [offlineUser, setOfflineUser] = useState<OfflineUserProfile | null>(() => loadOfflineUser());
+  const [demoMode, setDemoMode] = useState(false);
+  const [authLoading, setAuthLoading] = useState(() => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+    return true;
+  });
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [showExamples, setShowExamples] = useState(false);
+
+  // Hydrate initial workspace state from cached offline snapshot when available
+  const [initialSnapshot] = useState(() => loadOfflineSnapshot());
 
   // Workspace Preferences
-  const [preferredWeightUnit, setPreferredWeightUnit] = useState<'kg' | 'lbs'>('kg');
-  const [bodyUnitSystem, setBodyUnitSystem] = useState<'metric' | 'imperial'>('metric');
-  const [activeDeloadWeek, setActiveDeloadWeek] = useState(false);
-  const [bodyGoals, setBodyGoals] = useState<BodyGoalSettings>(() => createSeedBodyGoals());
+  const [preferredWeightUnit, setPreferredWeightUnit] = useState<'kg' | 'lbs'>(
+    () => initialSnapshot?.preferredWeightUnit ?? 'kg',
+  );
+  const [bodyUnitSystem, setBodyUnitSystem] = useState<'metric' | 'imperial'>(
+    () => initialSnapshot?.bodyUnitSystem ?? 'metric',
+  );
+  const [activeDeloadWeek, setActiveDeloadWeek] = useState(
+    () => initialSnapshot?.activeDeloadWeek ?? false,
+  );
+  const [bodyGoals, setBodyGoals] = useState<BodyGoalSettings>(
+    () => initialSnapshot?.bodyGoals ?? createSeedBodyGoals(),
+  );
 
-  // Module States (seeded for instant interactive use; synced with Firestore when signed in)
-  const [studyState, setStudyState] = useState<StudyPlannerState>(() => createSeedStudyState());
-  const [mealState, setMealState] = useState<MealPlannerState>(() => createSeedMealState());
-  const [workouts, setWorkouts] = useState<WorkoutLogItem[]>(() => createSeedWorkouts());
-  const [workoutTemplates, setWorkoutTemplates] = useState<WorkoutTemplateItem[]>(() =>
-    createSeedWorkoutTemplates(),
+  // Module States (hydrated from offline snapshot when present, otherwise seeded for instant use)
+  const [studyState, setStudyState] = useState<StudyPlannerState>(
+    () => initialSnapshot?.studyState ?? createSeedStudyState(),
   );
-  const [personalRecords, setPersonalRecords] = useState<PersonalRecordItem[]>(() => createSeedPRs());
-  const [trainingGoals, setTrainingGoals] = useState<TrainingGoalItem[]>(() =>
-    createSeedTrainingGoals(),
+  const [mealState, setMealState] = useState<MealPlannerState>(
+    () => initialSnapshot?.mealState ?? createSeedMealState(),
   );
-  const [weightLogs, setWeightLogs] = useState<WeightLogItem[]>(() => createSeedWeightLogs());
-  const [measurementLogs, setMeasurementLogs] = useState<MeasurementLogItem[]>(() =>
-    createSeedMeasurementLogs(),
+  const [workouts, setWorkouts] = useState<WorkoutLogItem[]>(
+    () => initialSnapshot?.workouts ?? createSeedWorkouts(),
   );
-  const [clothingSizes, setClothingSizes] = useState<ClothingSizeItem[]>(() =>
-    createSeedClothingSizes(),
+  const [workoutTemplates, setWorkoutTemplates] = useState<WorkoutTemplateItem[]>(
+    () => initialSnapshot?.workoutTemplates ?? createSeedWorkoutTemplates(),
   );
-  const [bodyWins, setBodyWins] = useState<BodyWinItem[]>(() => createSeedBodyWins());
+  const [personalRecords, setPersonalRecords] = useState<PersonalRecordItem[]>(
+    () => initialSnapshot?.personalRecords ?? createSeedPRs(),
+  );
+  const [trainingGoals, setTrainingGoals] = useState<TrainingGoalItem[]>(
+    () => initialSnapshot?.trainingGoals ?? createSeedTrainingGoals(),
+  );
+  const [weightLogs, setWeightLogs] = useState<WeightLogItem[]>(
+    () => initialSnapshot?.weightLogs ?? createSeedWeightLogs(),
+  );
+  const [measurementLogs, setMeasurementLogs] = useState<MeasurementLogItem[]>(
+    () => initialSnapshot?.measurementLogs ?? createSeedMeasurementLogs(),
+  );
+  const [clothingSizes, setClothingSizes] = useState<ClothingSizeItem[]>(
+    () => initialSnapshot?.clothingSizes ?? createSeedClothingSizes(),
+  );
+  const [bodyWins, setBodyWins] = useState<BodyWinItem[]>(
+    () => initialSnapshot?.bodyWins ?? createSeedBodyWins(),
+  );
   const [photoSets, setPhotoSets] = useState<PhotoSetItem[]>([]);
-  const [habits, setHabits] = useState<HabitItem[]>(() => createSeedHabits());
+  const [habits, setHabits] = useState<HabitItem[]>(
+    () => initialSnapshot?.habits ?? createSeedHabits(),
+  );
   const [notifPermission, setNotifPermission] = useState<NotificationPermissionState>(() =>
     getNotificationPermission(),
   );
@@ -255,7 +307,7 @@ export default function App() {
   const latestMealRef = useRef<MealPlannerState>(mealState);
   const pendingRootPatchRef = useRef<Record<string, unknown>>({});
 
-  // Verify Firestore connectivity on mount
+  // Verify Firestore connectivity on mount & preload lazy tool chunks when online
   useEffect(() => {
     void testFirestoreConnection();
     return () => {
@@ -264,6 +316,66 @@ export default function App() {
       if (rootWriteTimerRef.current !== null) window.clearTimeout(rootWriteTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !navigator.onLine) return;
+    const preload = () => {
+      void import('./components/StudyPlannerView');
+      void import('./components/MealPlannerView');
+      void import('./components/WorkoutLogView');
+      void import('./components/BodyProgressView');
+      void import('./components/HabitTrackerView');
+      void import('./components/MaloxieAIView');
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(preload, { timeout: 2500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(preload, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Debounced local offline snapshot so signed-in users see their latest data instantly offline
+  useEffect(() => {
+    if (!user) return;
+    const timer = window.setTimeout(() => {
+      saveOfflineSnapshot({
+        preferredWeightUnit,
+        bodyUnitSystem,
+        activeDeloadWeek,
+        bodyGoals,
+        studyState,
+        mealState,
+        workouts,
+        workoutTemplates,
+        personalRecords,
+        trainingGoals,
+        weightLogs,
+        measurementLogs,
+        clothingSizes,
+        bodyWins,
+        habits,
+      });
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [
+    user,
+    preferredWeightUnit,
+    bodyUnitSystem,
+    activeDeloadWeek,
+    bodyGoals,
+    studyState,
+    mealState,
+    workouts,
+    workoutTemplates,
+    personalRecords,
+    trainingGoals,
+    weightLogs,
+    measurementLogs,
+    clothingSizes,
+    bodyWins,
+    habits,
+  ]);
 
   // Seed starter subcollections on first sign-in if empty
   const seedWorkspaceIfEmpty = useCallback(async (uid: string) => {
@@ -341,8 +453,13 @@ export default function App() {
   // Auth listener + Firestore realtime sync
   useEffect(() => {
     let unsubs: (() => void)[] = [];
+    // Never hang on "Checking your session..." when offline or on slow networks
+    const authTimeout = window.setTimeout(() => {
+      setAuthLoading(false);
+    }, 1500);
 
     const unsubAuth = onAuthStateChanged(auth, async (nextUser) => {
+      window.clearTimeout(authTimeout);
       unsubs.forEach((u) => u());
       unsubs = [];
       if (studyWriteTimerRef.current !== null) {
@@ -363,18 +480,40 @@ export default function App() {
       pendingRootPatchRef.current = {};
 
       setUser(nextUser);
+      if (nextUser) {
+        const profile: OfflineUserProfile = {
+          uid: nextUser.uid,
+          displayName: nextUser.displayName,
+          email: nextUser.email,
+          photoURL: nextUser.photoURL,
+        };
+        saveOfflineUser(profile);
+        setOfflineUser(profile);
+        setDemoMode(false);
+      } else if (typeof navigator !== 'undefined' && navigator.onLine) {
+        setOfflineUser(null);
+      }
       setAuthLoading(false);
 
       if (!nextUser) {
         return;
       }
 
-      try {
-        await ensureUserWorkspace(nextUser);
-        await seedWorkspaceIfEmpty(nextUser.uid);
-      } catch (err) {
-        setAuthError(err instanceof Error ? err.message : 'Workspace initialization failed.');
-        return;
+      const scopeKey = nextUser.uid;
+      setShowExamples(!hasDismissedExamples(scopeKey));
+      if (!hasSeenGuide(scopeKey)) {
+        setGuideOpen(true);
+      }
+
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        try {
+          await ensureUserWorkspace(nextUser);
+          await seedWorkspaceIfEmpty(nextUser.uid);
+        } catch (err) {
+          if (typeof navigator === 'undefined' || navigator.onLine) {
+            setAuthError(err instanceof Error ? err.message : 'Workspace initialization failed.');
+          }
+        }
       }
 
       const uid = nextUser.uid;
@@ -499,6 +638,7 @@ export default function App() {
     });
 
     return () => {
+      window.clearTimeout(authTimeout);
       unsubAuth();
       unsubs.forEach((u) => u());
     };
@@ -518,13 +658,49 @@ export default function App() {
 
   const handleSignOut = async () => {
     setAuthError(null);
+    setDemoMode(false);
     setMobileMenuOpen(false);
     setActiveTool('home');
+    clearOfflineCache();
+    setOfflineUser(null);
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setUser(null);
+      return;
+    }
     try {
       await signOutForge();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Sign-out failed.');
     }
+  };
+
+  const handleEnterDemo = () => {
+    setAuthError(null);
+    setDemoMode(true);
+    setActiveTool('home');
+    setShowExamples(!hasDismissedExamples('demo'));
+    if (!hasSeenGuide('demo')) {
+      setGuideOpen(true);
+    }
+  };
+
+  const handleExitDemo = () => {
+    setDemoMode(false);
+    setMobileMenuOpen(false);
+    setActiveTool('home');
+    setGuideOpen(false);
+  };
+
+  const handleCloseGuide = () => {
+    setGuideOpen(false);
+    const scopeKey = user?.uid || 'demo';
+    markGuideSeen(scopeKey);
+  };
+
+  const handleDismissExamples = () => {
+    setShowExamples(false);
+    const scopeKey = user?.uid || 'demo';
+    markExamplesDismissed(scopeKey);
   };
 
   /* ==================== PERSISTENCE HANDLERS ==================== */
@@ -744,7 +920,9 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
-  if (!user) {
+  const displayUser = user ?? offlineUser;
+
+  if (!displayUser && !demoMode) {
     return (
       <div
         data-theme="light"
@@ -763,7 +941,7 @@ export default function App() {
                 className="w-12 h-12 object-contain"
               />
               <div className="font-display text-lg font-bold text-zinc-950">Maloxie Forge</div>
-              <div className="text-xs text-zinc-500">Checking your session...</div>
+              <div className="text-xs text-zinc-500">{t.auth.checkingSession}</div>
             </div>
           </div>
         ) : (
@@ -773,6 +951,7 @@ export default function App() {
             authError={authError}
             onDismissError={() => setAuthError(null)}
             onSignIn={handleSignIn}
+            onEnterDemo={handleEnterDemo}
           />
         )}
       </div>
@@ -787,6 +966,11 @@ export default function App() {
       <ForgeCrosshair activeTool={activeTool} />
       <AlertCenter activeTool={activeTool} onOpenTool={selectTool} />
       <OfflineIndicator />
+      <GettingStartedGuide
+        open={guideOpen}
+        onClose={handleCloseGuide}
+        onOpenTool={selectTool}
+      />
 
       {/* Mobile Scrim */}
       {mobileMenuOpen && (
@@ -812,14 +996,14 @@ export default function App() {
             <div className="font-display font-bold text-[17px] tracking-tight text-zinc-950 truncate">
               Maloxie Forge
             </div>
-            <div className="text-[11px] text-zinc-500 truncate">Unified Suite · One Sign-In</div>
+            <div className="text-[11px] text-zinc-500 truncate">{t.suiteTagline}</div>
           </div>
           <ForgeIconButton
             iconSize="sm"
             tint="#ffffff"
             opacity={0.85}
             onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close navigation"
+            aria-label={t.aria.closeNav}
             className="md:hidden ml-auto text-zinc-600 hover:text-zinc-950"
           >
             <X className="w-4 h-4" />
@@ -843,7 +1027,7 @@ export default function App() {
                 }`}
               >
                 <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-zinc-500'}`} />
-                <span>{item.label}</span>
+                <span>{t.nav[item.id]}</span>
               </ForgeButton>
             );
           })}
@@ -851,26 +1035,26 @@ export default function App() {
 
         {/* Single Sign-In Glass Account Box */}
         <div className="mt-auto pt-4 border-t border-zinc-200/80 space-y-3">
-          {user ? (
+          {displayUser ? (
             <>
               <div className="glass-board-inset rounded-2xl p-2.5 flex items-center gap-2.5 min-w-0">
-                {user.photoURL ? (
+                {displayUser.photoURL ? (
                   <img
-                    src={user.photoURL}
-                    alt={user.displayName || 'Account'}
+                    src={displayUser.photoURL}
+                    alt={displayUser.displayName || 'Account'}
                     referrerPolicy="no-referrer"
                     className="w-9 h-9 rounded-xl object-cover border border-zinc-200 grayscale shrink-0"
                   />
                 ) : (
                   <div className="w-9 h-9 rounded-xl bg-white/80 border border-zinc-200 flex items-center justify-center font-semibold text-xs text-zinc-900 shrink-0">
-                    {(user.displayName || user.email || 'M')[0].toUpperCase()}
+                    {(displayUser.displayName || displayUser.email || 'M')[0].toUpperCase()}
                   </div>
                 )}
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-zinc-950 truncate">
-                    {user.displayName || 'Maloxie Member'}
+                    {displayUser.displayName || 'Maloxie Member'}
                   </div>
-                  <div className="text-[11px] text-zinc-500 truncate">{user.email}</div>
+                  <div className="text-[11px] text-zinc-500 truncate">{displayUser.email}</div>
                 </div>
               </div>
               <ForgeButton
@@ -882,13 +1066,14 @@ export default function App() {
                 className="text-xs font-semibold text-zinc-900 whitespace-nowrap"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                Sign out
+                {t.auth.signOut}
               </ForgeButton>
             </>
           ) : (
             <div className="glass-board-inset rounded-2xl p-3 space-y-2.5">
+              <div className="text-xs font-semibold text-zinc-950">{t.auth.demoModeTitle}</div>
               <p className="text-xs text-zinc-600 leading-relaxed">
-                Sign in once with Google to sync all five tools across devices.
+                {t.auth.demoModeDesc}
               </p>
               <ForgeButton
                 size="md"
@@ -900,11 +1085,31 @@ export default function App() {
                 className="text-white text-xs font-semibold whitespace-nowrap"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Sign in with Google</span>
+                <span>{t.auth.signInGoogle}</span>
               </ForgeButton>
+              <button
+                type="button"
+                onClick={handleExitDemo}
+                className="w-full py-1 text-xs font-medium text-zinc-500 hover:text-zinc-950 transition"
+              >
+                {t.auth.exitDemo}
+              </button>
             </div>
           )}
+          <LanguageSwitcher />
+          <ForgeButton
+            size="md"
+            fullWidth
+            tint="#f4f4f5"
+            opacity={0.78}
+            onClick={() => setGuideOpen(true)}
+            className="text-xs font-semibold text-zinc-900 whitespace-nowrap"
+          >
+            <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>{t.guide.buttonLabel}</span>
+          </ForgeButton>
           <PWAInstallButton />
+          <ContactButton />
           {notifPermission === 'default' && (
             <ForgeButton
               size="md"
@@ -916,8 +1121,8 @@ export default function App() {
                   setNotifPermission(perm);
                   if (perm === 'granted') {
                     void sendForgeNotification({
-                      title: 'Notifications Active',
-                      body: 'Timers and scheduled habit reminders will alert you automatically.',
+                      title: t.alerts.notificationsActiveTitle,
+                      body: t.alerts.notificationsActiveBody,
                       tag: 'forge-notifications-ready',
                       chime: true,
                     });
@@ -927,7 +1132,7 @@ export default function App() {
               className="text-xs font-semibold text-zinc-900 whitespace-nowrap"
             >
               <Bell className="w-3.5 h-3.5 shrink-0" />
-              <span>Enable Alerts</span>
+              <span>{t.alerts.enableAlerts}</span>
             </ForgeButton>
           )}
         </div>
@@ -946,7 +1151,7 @@ export default function App() {
             tint={topbarTheme.buttonTint}
             opacity={0.75}
             onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open navigation"
+            aria-label={t.aria.openNav}
             className={topbarTheme.buttonTextClass}
           >
             <Menu className="w-4 h-4" />
@@ -964,7 +1169,7 @@ export default function App() {
             <span>Maloxie Forge</span>
           </div>
           <span className={`ml-auto text-xs font-medium truncate ${topbarTheme.subtitleClass}`}>
-            {activeNavMeta.label}
+            {t.nav[activeNavMeta.id]}
           </span>
         </header>
 
@@ -978,7 +1183,7 @@ export default function App() {
               onClick={() => setAuthError(null)}
               className="text-rose-900 text-xs font-semibold shrink-0"
             >
-              Dismiss
+              {t.auth.dismiss}
             </ForgeButton>
           </div>
         )}
@@ -986,8 +1191,12 @@ export default function App() {
         <div className="relative z-10 flex-1 min-h-0 overflow-hidden print:overflow-visible">
           {activeTool === 'home' && (
             <ForgeHome
-              user={user}
+              user={displayUser}
+              demoMode={demoMode}
               authLoading={authLoading}
+              showExamples={showExamples}
+              onDismissExamples={handleDismissExamples}
+              onOpenGuide={() => setGuideOpen(true)}
               onSignIn={handleSignIn}
               onOpenTool={selectTool}
               studyState={studyState}
