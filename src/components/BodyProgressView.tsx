@@ -521,6 +521,7 @@ export function BodyProgressView({
                   <input
                     type="text"
                     value={bodyGoals.goalTitle}
+                    placeholder="e.g., Lean Strength & Energy"
                     onChange={(e) => onUpdateBodyGoals({ ...bodyGoals, goalTitle: e.target.value })}
                     className="w-full px-3 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] text-[#0F1B2D]"
                   />
@@ -531,13 +532,15 @@ export function BodyProgressView({
                     <input
                       type="number"
                       step="0.5"
-                      value={displayWeight(bodyGoals.targetWeightKg || 74, unitSystem)}
-                      onChange={(e) =>
+                      value={bodyGoals.targetWeightKg ? displayWeight(bodyGoals.targetWeightKg, unitSystem) : ''}
+                      placeholder="Set target"
+                      onChange={(e) => {
+                        const raw = e.target.value.trim();
                         onUpdateBodyGoals({
                           ...bodyGoals,
-                          targetWeightKg: toKg(Number(e.target.value) || 74, unitSystem),
-                        })
-                      }
+                          targetWeightKg: raw ? toKg(Number(raw), unitSystem) : undefined,
+                        });
+                      }}
                       className="w-full min-w-0 px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                     />
                   </label>
@@ -545,10 +548,15 @@ export function BodyProgressView({
                     <span>Height (cm)</span>
                     <input
                       type="number"
-                      value={bodyGoals.heightCm || 176}
-                      onChange={(e) =>
-                        onUpdateBodyGoals({ ...bodyGoals, heightCm: Number(e.target.value) || 176 })
-                      }
+                      value={bodyGoals.heightCm || ''}
+                      placeholder="Set height"
+                      onChange={(e) => {
+                        const raw = e.target.value.trim();
+                        onUpdateBodyGoals({
+                          ...bodyGoals,
+                          heightCm: raw ? Number(raw) : undefined,
+                        });
+                      }}
                       className="w-full min-w-0 px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                     />
                   </label>

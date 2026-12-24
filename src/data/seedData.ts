@@ -962,3 +962,55 @@ export function createSeedHabits(): HabitItem[] {
     },
   ];
 }
+
+/* ==================== EMPTY WORKSPACE FACTORIES (NEW SIGNED-IN USERS) ==================== */
+export function createEmptyStudyState(): StudyPlannerState {
+  return {
+    subjects: [],
+    tasks: [],
+    timeBlocks: [],
+    sessions: [],
+    assignments: [],
+    exams: [],
+    grades: [],
+    resources: [],
+    dailyEntries: {},
+    weeklyReviews: {},
+    goals: [],
+    wins: [],
+    dailyStudyGoalHours: 4,
+    pomodoroSettings: { focusMin: 25, shortBreakMin: 5, longBreakMin: 15 },
+  };
+}
+
+export function createEmptyMealState(): MealPlannerState {
+  return {
+    planningHorizonWeeks: 2,
+    daysMap: {},
+    customRecipes: [],
+    favoriteIds: [],
+    targets: {
+      calories: 2000,
+      protein: 120,
+      carbs: 220,
+      fat: 65,
+      weeklyBudget: 100,
+    },
+    householdMultiplier: 1,
+    checkedKeys: [],
+    alreadyHaveKeys: [],
+    manualItems: [],
+    completedPrepTaskIds: [],
+    currencyCode: 'USD',
+    regionalPriceFactor: 1,
+  };
+}
+
+export function createEmptyBodyGoals(): BodyGoalSettings {
+  return {
+    goalTitle: '',
+    targetMeasurementsCm: {},
+    showBmiCalculator: false,
+  };
+}
+

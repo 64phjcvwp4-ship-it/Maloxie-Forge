@@ -135,6 +135,28 @@ describe('PWA compliance and offline readiness', () => {
     expect(appSrc).toContain("import('./components/WorkoutLogView')");
     expect(appSrc).toContain('Object.getPrototypeOf(value)');
   });
+
+  it('starts new signed-in users with empty data while keeping sample data for demo mode', async () => {
+    const seed = await import('../data/seedData');
+    const emptyStudy = seed.createEmptyStudyState();
+    const emptyMeal = seed.createEmptyMealState();
+    const emptyBodyGoals = seed.createEmptyBodyGoals();
+
+    expect(emptyStudy.subjects).toHaveLength(0);
+    expect(emptyStudy.tasks).toHaveLength(0);
+    expect(emptyStudy.sessions).toHaveLength(0);
+    expect(Object.keys(emptyMeal.daysMap)).toHaveLength(0);
+    expect(emptyMeal.manualItems).toHaveLength(0);
+    expect(emptyBodyGoals.goalTitle).toBe('');
+    expect(emptyBodyGoals.targetWeightKg).toBeUndefined();
+    expect(emptyBodyGoals.heightCm).toBeUndefined();
+
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    expect(appSrc).toContain('createEmptyStudyState()');
+    expect(appSrc).toContain('createEmptyMealState()');
+    expect(appSrc).toContain('loadDemoWorkspace()');
+    expect(appSrc).toContain('resetToEmptyWorkspace()');
+  });
 });
 
 describe('Habit reminder & browser notification scheduler', () => {

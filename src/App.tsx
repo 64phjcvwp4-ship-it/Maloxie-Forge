@@ -5,7 +5,6 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -39,6 +38,9 @@ import {
   testFirestoreConnection,
 } from './lib/firebase';
 import {
+  createEmptyBodyGoals,
+  createEmptyMealState,
+  createEmptyStudyState,
   createSeedBodyGoals,
   createSeedBodyWins,
   createSeedClothingSizes,
@@ -256,43 +258,43 @@ export default function App() {
     () => initialSnapshot?.activeDeloadWeek ?? false,
   );
   const [bodyGoals, setBodyGoals] = useState<BodyGoalSettings>(
-    () => initialSnapshot?.bodyGoals ?? createSeedBodyGoals(),
+    () => initialSnapshot?.bodyGoals ?? createEmptyBodyGoals(),
   );
 
-  // Module States (hydrated from offline snapshot when present, otherwise seeded for instant use)
+  // Module States (hydrated from offline snapshot when present, otherwise blank for new users; demo mode loads sample data)
   const [studyState, setStudyState] = useState<StudyPlannerState>(
-    () => initialSnapshot?.studyState ?? createSeedStudyState(),
+    () => initialSnapshot?.studyState ?? createEmptyStudyState(),
   );
   const [mealState, setMealState] = useState<MealPlannerState>(
-    () => initialSnapshot?.mealState ?? createSeedMealState(),
+    () => initialSnapshot?.mealState ?? createEmptyMealState(),
   );
   const [workouts, setWorkouts] = useState<WorkoutLogItem[]>(
-    () => initialSnapshot?.workouts ?? createSeedWorkouts(),
+    () => initialSnapshot?.workouts ?? [],
   );
   const [workoutTemplates, setWorkoutTemplates] = useState<WorkoutTemplateItem[]>(
-    () => initialSnapshot?.workoutTemplates ?? createSeedWorkoutTemplates(),
+    () => initialSnapshot?.workoutTemplates ?? [],
   );
   const [personalRecords, setPersonalRecords] = useState<PersonalRecordItem[]>(
-    () => initialSnapshot?.personalRecords ?? createSeedPRs(),
+    () => initialSnapshot?.personalRecords ?? [],
   );
   const [trainingGoals, setTrainingGoals] = useState<TrainingGoalItem[]>(
-    () => initialSnapshot?.trainingGoals ?? createSeedTrainingGoals(),
+    () => initialSnapshot?.trainingGoals ?? [],
   );
   const [weightLogs, setWeightLogs] = useState<WeightLogItem[]>(
-    () => initialSnapshot?.weightLogs ?? createSeedWeightLogs(),
+    () => initialSnapshot?.weightLogs ?? [],
   );
   const [measurementLogs, setMeasurementLogs] = useState<MeasurementLogItem[]>(
-    () => initialSnapshot?.measurementLogs ?? createSeedMeasurementLogs(),
+    () => initialSnapshot?.measurementLogs ?? [],
   );
   const [clothingSizes, setClothingSizes] = useState<ClothingSizeItem[]>(
-    () => initialSnapshot?.clothingSizes ?? createSeedClothingSizes(),
+    () => initialSnapshot?.clothingSizes ?? [],
   );
   const [bodyWins, setBodyWins] = useState<BodyWinItem[]>(
-    () => initialSnapshot?.bodyWins ?? createSeedBodyWins(),
+    () => initialSnapshot?.bodyWins ?? [],
   );
   const [photoSets, setPhotoSets] = useState<PhotoSetItem[]>([]);
   const [habits, setHabits] = useState<HabitItem[]>(
-    () => initialSnapshot?.habits ?? createSeedHabits(),
+    () => initialSnapshot?.habits ?? [],
   );
   const [notifPermission, setNotifPermission] = useState<NotificationPermissionState>(() =>
     getNotificationPermission(),
@@ -381,7 +383,7 @@ export default function App() {
     habits,
   ]);
 
-  // Seed starter subcollections on first sign-in if empty
+  // Initialize empty starter state docs for new users so they can enter their own values
   const seedWorkspaceIfEmpty = useCallback(async (uid: string) => {
     try {
       const plannerRef = doc(db, 'users', uid, 'planner', 'state');
@@ -391,7 +393,7 @@ export default function App() {
           plannerRef,
           stripUndefined({
             ownerId: uid,
-            ...createSeedStudyState(),
+            ...createEmptyStudyState(),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           }),
@@ -405,50 +407,12 @@ export default function App() {
           mealRef,
           stripUndefined({
             ownerId: uid,
-            ...createSeedMealState(),
+            ...createEmptyMealState(),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           }),
         );
       }
-
-      const seedCollectionIfEmpty = async <T extends { id: string }>(
-        colName: string,
-        items: T[],
-        skipCreatedAt = false,
-      ) => {
-        const colRef = collection(db, 'users', uid, colName);
-        const q = query(colRef, where('ownerId', '==', uid));
-        const snap = await getDocs(q);
-        if (snap.empty) {
-          await Promise.all(
-            items.map((item) => {
-              const { id, ...rest } = item;
-              return setDoc(
-                doc(db, 'users', uid, colName, sanitizeId(id)),
-                stripUndefined({
-                  ownerId: uid,
-                  ...rest,
-                  ...(skipCreatedAt ? {} : { createdAt: serverTimestamp() }),
-                  updatedAt: serverTimestamp(),
-                }),
-              );
-            }),
-          );
-        }
-      };
-
-      await Promise.all([
-        seedCollectionIfEmpty('workouts', createSeedWorkouts()),
-        seedCollectionIfEmpty('workoutTemplates', createSeedWorkoutTemplates()),
-        seedCollectionIfEmpty('personalRecords', createSeedPRs(), true),
-        seedCollectionIfEmpty('trainingGoals', createSeedTrainingGoals()),
-        seedCollectionIfEmpty('weightLogs', createSeedWeightLogs()),
-        seedCollectionIfEmpty('measurementLogs', createSeedMeasurementLogs()),
-        seedCollectionIfEmpty('clothingSizes', createSeedClothingSizes()),
-        seedCollectionIfEmpty('bodyWins', createSeedBodyWins()),
-        seedCollectionIfEmpty('habits', createSeedHabits()),
-      ]);
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `users/${uid}`);
     }
@@ -648,6 +612,44 @@ export default function App() {
     };
   }, [seedWorkspaceIfEmpty]);
 
+  const resetToEmptyWorkspace = useCallback(() => {
+    setPreferredWeightUnit('kg');
+    setBodyUnitSystem('metric');
+    setActiveDeloadWeek(false);
+    setBodyGoals(createEmptyBodyGoals());
+    setStudyState(createEmptyStudyState());
+    setMealState(createEmptyMealState());
+    setWorkouts([]);
+    setWorkoutTemplates([]);
+    setPersonalRecords([]);
+    setTrainingGoals([]);
+    setWeightLogs([]);
+    setMeasurementLogs([]);
+    setClothingSizes([]);
+    setBodyWins([]);
+    setPhotoSets([]);
+    setHabits([]);
+  }, []);
+
+  const loadDemoWorkspace = useCallback(() => {
+    setPreferredWeightUnit('kg');
+    setBodyUnitSystem('metric');
+    setActiveDeloadWeek(false);
+    setBodyGoals(createSeedBodyGoals());
+    setStudyState(createSeedStudyState());
+    setMealState(createSeedMealState());
+    setWorkouts(createSeedWorkouts());
+    setWorkoutTemplates(createSeedWorkoutTemplates());
+    setPersonalRecords(createSeedPRs());
+    setTrainingGoals(createSeedTrainingGoals());
+    setWeightLogs(createSeedWeightLogs());
+    setMeasurementLogs(createSeedMeasurementLogs());
+    setClothingSizes(createSeedClothingSizes());
+    setBodyWins(createSeedBodyWins());
+    setPhotoSets([]);
+    setHabits(createSeedHabits());
+  }, []);
+
   const handleSignIn = async () => {
     setAuthError(null);
     setSigningIn(true);
@@ -667,6 +669,7 @@ export default function App() {
     setActiveTool('home');
     clearOfflineCache();
     setOfflineUser(null);
+    resetToEmptyWorkspace();
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setUser(null);
       return;
@@ -680,6 +683,7 @@ export default function App() {
 
   const handleEnterDemo = () => {
     setAuthError(null);
+    loadDemoWorkspace();
     setDemoMode(true);
     setActiveTool('home');
     setShowExamples(!hasDismissedExamples('demo'));
@@ -690,6 +694,7 @@ export default function App() {
 
   const handleExitDemo = () => {
     setDemoMode(false);
+    resetToEmptyWorkspace();
     setMobileMenuOpen(false);
     setActiveTool('home');
     setGuideOpen(false);
