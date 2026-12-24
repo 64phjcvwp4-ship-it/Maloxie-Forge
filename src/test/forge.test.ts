@@ -133,6 +133,7 @@ describe('PWA compliance and offline readiness', () => {
     expect(appSrc).toContain("import('./components/StudyPlannerView')");
     expect(appSrc).toContain("import('./components/MealPlannerView')");
     expect(appSrc).toContain("import('./components/WorkoutLogView')");
+    expect(appSrc).toContain('Object.getPrototypeOf(value)');
   });
 });
 
