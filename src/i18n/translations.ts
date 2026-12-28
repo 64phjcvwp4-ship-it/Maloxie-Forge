@@ -36,6 +36,7 @@ export interface TranslationBundle {
     checkingSession: string;
     dismiss: string;
     useDemo: string;
+    offlineSignInHint: string;
     demoModeTitle: string;
     demoModeBadge: string;
     demoModeDesc: string;
@@ -171,6 +172,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       checkingSession: 'Checking your session...',
       dismiss: 'Dismiss',
       useDemo: 'Use demo',
+      offlineSignInHint:
+        "You're offline — reconnect to sign in with Google, or tap Use demo to use Maloxie Forge offline.",
       demoModeTitle: 'Demo Mode',
       demoModeBadge: 'Demo · Local Only',
       demoModeDesc: 'Exploring sample data locally. Sign in with Google to save and sync your own workspace.',
@@ -364,6 +367,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       checkingSession: 'Vérification de la session...',
       dismiss: 'Fermer',
       useDemo: 'Essayer la démo',
+      offlineSignInHint:
+        'Vous êtes hors ligne — reconnectez-vous pour Google, ou utilisez la démo hors ligne.',
       demoModeTitle: 'Mode démo',
       demoModeBadge: 'Démo · Local',
       demoModeDesc: 'Données d’exemple en local. Connectez-vous avec Google pour enregistrer et synchroniser.',
@@ -557,6 +562,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       checkingSession: 'Verificando sessão...',
       dismiss: 'Dispensar',
       useDemo: 'Usar demo',
+      offlineSignInHint:
+        'Você está offline — reconecte-se para entrar com o Google ou use a demo offline.',
       demoModeTitle: 'Modo demo',
       demoModeBadge: 'Demo · Local',
       demoModeDesc: 'Explorando dados de exemplo. Entre com o Google para salvar e sincronizar sua conta.',
@@ -749,6 +756,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       checkingSession: 'Verificando sesión...',
       dismiss: 'Cerrar',
       useDemo: 'Usar demo',
+      offlineSignInHint:
+        'Estás sin conexión — reconéctate para iniciar con Google o usa la demo sin conexión.',
       demoModeTitle: 'Modo demo',
       demoModeBadge: 'Demo · Local',
       demoModeDesc: 'Explorando datos de ejemplo. Inicia sesión con Google para guardar y sincronizar.',
@@ -941,6 +950,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       checkingSession: 'Verifica della sessione...',
       dismiss: 'Chiudi',
       useDemo: 'Usa demo',
+      offlineSignInHint:
+        'Sei offline — riconnettiti per accedere con Google o usa la demo offline.',
       demoModeTitle: 'Modalità demo',
       demoModeBadge: 'Demo · Locale',
       demoModeDesc: 'Stai esplorando dati di esempio. Accedi con Google per salvare e sincronizzare.',
@@ -1133,6 +1144,8 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationBundle> = {
       checkingSession: 'セッションを確認中...',
       dismiss: '閉じる',
       useDemo: 'デモを使う',
+      offlineSignInHint:
+        'オフラインです — Googleログインには接続が必要ですが、「デモを使う」はオフラインで利用できます。',
       demoModeTitle: 'デモモード',
       demoModeBadge: 'デモ · ローカル',
       demoModeDesc: 'サンプルデータを表示中です。保存・同期するにはGoogleでサインインしてください。',

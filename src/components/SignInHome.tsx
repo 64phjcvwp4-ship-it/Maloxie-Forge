@@ -8,6 +8,7 @@ import {
   Scale,
   Sparkles,
   Utensils,
+  WifiOff,
 } from 'lucide-react';
 import MetallicPaint from '@/components/MetallicPaint';
 import AnimatedContent from '@/components/AnimatedContent';
@@ -16,6 +17,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 import { ContactButton } from './ContactButton';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import type { ToolId } from '../types/forge';
 
 interface SignInHomeProps {
@@ -49,6 +51,7 @@ export function SignInHome({
   onEnterDemo,
 }: SignInHomeProps) {
   const { t } = useLanguage();
+  const isOnline = useOnlineStatus();
   const logoWrapRef = useRef<HTMLDivElement>(null);
   const [webglOk, setWebglOk] = useState(
     () =>
@@ -124,6 +127,13 @@ export function SignInHome({
           <p className="text-sm sm:text-base text-zinc-600 leading-relaxed max-w-2xl">
             {t.signIn.heroDescription}
           </p>
+
+          {!isOnline && !authError && (
+            <div className="rounded-2xl bg-amber-50/90 border border-amber-200 px-4 py-3 text-xs text-amber-950 flex items-start gap-2.5">
+              <WifiOff className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <span className="leading-relaxed">{t.auth.offlineSignInHint}</span>
+            </div>
+          )}
 
           {authError && (
             <div className="rounded-2xl bg-rose-50/90 border border-rose-200 px-4 py-3 text-xs text-rose-900 flex items-center justify-between gap-3">

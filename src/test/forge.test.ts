@@ -157,6 +157,24 @@ describe('PWA compliance and offline readiness', () => {
     expect(appSrc).toContain('loadDemoWorkspace()');
     expect(appSrc).toContain('resetToEmptyWorkspace()');
   });
+
+  it('keeps intro page working offline with lean precache and clear offline sign-in handling', () => {
+    const viteConfig = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
+    expect(viteConfig).toContain("globIgnores: ['**/assets/aistudio/**']");
+    expect(viteConfig).toContain('assets/aistudio/maloxie-logo_5b8c7c60.png');
+    expect(viteConfig).toContain('assets/aistudio/maloxie-logo-white_8c44896e.png');
+
+    const signInSrc = fs.readFileSync(path.join(ROOT, 'src/components/SignInHome.tsx'), 'utf8');
+    expect(signInSrc).toContain('useOnlineStatus()');
+    expect(signInSrc).toContain('t.auth.offlineSignInHint');
+
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    expect(appSrc).toContain('setAuthError(t.auth.offlineSignInHint)');
+
+    for (const opt of LANGUAGE_OPTIONS) {
+      expect(TRANSLATIONS[opt.code].auth.offlineSignInHint.length).toBeGreaterThan(10);
+    }
+  });
 });
 
 describe('Habit reminder & browser notification scheduler', () => {

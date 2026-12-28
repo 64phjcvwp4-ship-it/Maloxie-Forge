@@ -7,9 +7,10 @@ import { ForgeButton, ForgeIconButton } from './ForgeButton';
 
 interface PWAInstallButtonProps {
   fullWidth?: boolean;
+  compact?: boolean;
 }
 
-export function PWAInstallButton({ fullWidth = true }: PWAInstallButtonProps) {
+export function PWAInstallButton({ fullWidth = true, compact = false }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, isAndroid, install } = usePWAInstall();
   const { t } = useLanguage();
   const [showGuide, setShowGuide] = useState(false);
@@ -42,8 +43,8 @@ export function PWAInstallButton({ fullWidth = true }: PWAInstallButtonProps) {
   return (
     <>
       <ForgeButton
-        size="md"
-        fullWidth={fullWidth}
+        size={compact ? 'sm' : 'md'}
+        fullWidth={compact ? false : fullWidth}
         tint="#f4f4f5"
         opacity={0.78}
         onClick={handleOpen}

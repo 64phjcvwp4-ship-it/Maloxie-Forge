@@ -652,6 +652,10 @@ export default function App() {
 
   const handleSignIn = async () => {
     setAuthError(null);
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setAuthError(t.auth.offlineSignInHint);
+      return;
+    }
     setSigningIn(true);
     try {
       await signInWithGoogle();
