@@ -13,11 +13,6 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
-          'apple-touch-icon.png',
-          'icon.svg',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
           'assets/aistudio/maloxie-logo_5b8c7c60.png',
           'assets/aistudio/maloxie-logo-white_8c44896e.png',
           'assets/aistudio/recipe_berry_oats_1795692438626_ccf19b36.jpg',
