@@ -61,14 +61,14 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [customTitle, setCustomTitle] = useState('');
   const [customCategory, setCustomCategory] = useState<MealRecipe['category']>('Dinner');
-  const [customCalories, setCustomCalories] = useState('520');
-  const [customProtein, setCustomProtein] = useState('38');
-  const [customCarbs, setCustomCarbs] = useState('45');
-  const [customFat, setCustomFat] = useState('18');
-  const [customPrepMinutes, setCustomPrepMinutes] = useState('10');
-  const [customCookMinutes, setCustomCookMinutes] = useState('20');
-  const [customServings, setCustomServings] = useState('2');
-  const [customIngredientLine, setCustomIngredientLine] = useState('Chicken breast, 300g, Protein');
+  const [customCalories, setCustomCalories] = useState('');
+  const [customProtein, setCustomProtein] = useState('');
+  const [customCarbs, setCustomCarbs] = useState('');
+  const [customFat, setCustomFat] = useState('');
+  const [customPrepMinutes, setCustomPrepMinutes] = useState('');
+  const [customCookMinutes, setCustomCookMinutes] = useState('');
+  const [customServings, setCustomServings] = useState('');
+  const [customIngredientLine, setCustomIngredientLine] = useState('');
   const [customPrepNotes, setCustomPrepNotes] = useState('');
   const [customStepsText, setCustomStepsText] = useState('');
 
@@ -86,8 +86,8 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
 
   // Manual Grocery Input
   const [manualName, setManualName] = useState('');
-  const [manualQty, setManualQty] = useState('1 unit');
-  const [manualPrice, setManualPrice] = useState('4.50');
+  const [manualQty, setManualQty] = useState('');
+  const [manualPrice, setManualPrice] = useState('');
 
   const allRecipes = useMemo(
     () => [...BUILT_IN_RECIPES, ...state.customRecipes],
@@ -462,13 +462,13 @@ export function MealPlannerView({ state, onChange, onOpenMaloxieAi }: MealPlanne
                     category: customCategory,
                     description: 'Custom household recipe added to Maloxie Meal Planner.',
                     image: '/assets/aistudio/recipe_chicken_skillet_1795692436877_79e27fc0.jpg',
-                    prepMinutes: Math.max(0, Number(customPrepMinutes) || 10),
-                    cookMinutes: Math.max(0, Number(customCookMinutes) || 20),
-                    servings: Math.max(1, Number(customServings) || 2),
-                    calories: Number(customCalories) || 500,
-                    protein: Number(customProtein) || 35,
-                    carbs: Number(customCarbs) || 45,
-                    fat: Number(customFat) || 18,
+                    prepMinutes: Math.max(0, Number(customPrepMinutes) || 0),
+                    cookMinutes: Math.max(0, Number(customCookMinutes) || 0),
+                    servings: Math.max(1, Number(customServings) || 1),
+                    calories: Number(customCalories) || 0,
+                    protein: Number(customProtein) || 0,
+                    carbs: Number(customCarbs) || 0,
+                    fat: Number(customFat) || 0,
                     batchFriendly: true,
                     difficulty: 'Easy',
                     prepNotes: customPrepNotes.trim() || undefined,

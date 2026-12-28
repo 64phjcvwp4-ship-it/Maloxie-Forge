@@ -148,26 +148,17 @@ export function BodyProgressView({
   const weightUnit = unitSystem === 'metric' ? 'kg' : 'lbs';
   const lenUnit = unitSystem === 'metric' ? 'cm' : 'in';
 
-  // Weight Check-In Form
+  // Weight Check-In Form (starts empty so users enter their own stats)
   const [wDate, setWDate] = useState(today);
-  const [wInput, setWInput] = useState('75.5');
-  const [bfInput, setBfInput] = useState('14.5');
-  const [wEnergy, setWEnergy] = useState(8);
+  const [wInput, setWInput] = useState('');
+  const [bfInput, setBfInput] = useState('');
+  const [wEnergy, setWEnergy] = useState(5);
   const [wFit, setWFit] = useState('');
   const [wNotes, setWNotes] = useState('');
 
   // Measurement Check-In Form
   const [mDate, setMDate] = useState(today);
-  const [mInputs, setMInputs] = useState<Record<string, string>>({
-    chest: '102.5',
-    waist: '79.5',
-    hips: '96.2',
-    arms: '37.5',
-    thighs: '57.5',
-    shoulders: '117.2',
-    neck: '38.0',
-    calves: '37.8',
-  });
+  const [mInputs, setMInputs] = useState<Record<string, string>>({});
   const [mNotes, setMNotes] = useState('');
 
   // Photo Upload State
@@ -426,18 +417,22 @@ export function BodyProgressView({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const kg = toKg(Number(wInput) || 70, unitSystem);
+                  const parsedW = Number(wInput);
+                  if (!wInput.trim() || Number.isNaN(parsedW)) return;
+                  const kg = toKg(parsedW, unitSystem);
                   if (kg <= 15 || kg >= 400) return;
                   const bf = Number(bfInput);
                   onAddWeightLog({
                     id: `wl-${Date.now()}`,
                     date: wDate,
                     weightKg: kg,
-                    ...(bf >= 2 && bf <= 70 ? { bodyFatPct: bf } : {}),
+                    ...(bfInput.trim() && bf >= 2 && bf <= 70 ? { bodyFatPct: bf } : {}),
                     energy: Math.min(10, Math.max(1, wEnergy)),
                     ...(wFit.trim() ? { clothesFit: wFit.trim().slice(0, 240) } : {}),
                     ...(wNotes.trim() ? { notes: wNotes.trim().slice(0, 600) } : {}),
                   });
+                  setWInput('');
+                  setBfInput('');
                   setWFit('');
                   setWNotes('');
                 }}
@@ -460,6 +455,7 @@ export function BodyProgressView({
                       type="number"
                       step="0.1"
                       value={wInput}
+                      placeholder="Enter weight"
                       onChange={(e) => setWInput(e.target.value)}
                       className="w-full min-w-0 px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                     />
@@ -470,6 +466,7 @@ export function BodyProgressView({
                       type="number"
                       step="0.1"
                       value={bfInput}
+                      placeholder="Optional"
                       onChange={(e) => setBfInput(e.target.value)}
                       className="w-full min-w-0 px-2.5 py-2 rounded-lg bg-[#F4F8FD] border border-[#C9D8EC] font-mono-num text-[#0F1B2D]"
                     />

@@ -93,8 +93,8 @@ export function StudyPlannerView({ state, onChange, onOpenMaloxieAi }: StudyPlan
   const [courseName, setCourseName] = useState('');
   const [courseCode, setCourseCode] = useState('');
   const [gradeLabel, setGradeLabel] = useState('');
-  const [gradeScore, setGradeScore] = useState('88');
-  const [gradeWeight, setGradeWeight] = useState('20');
+  const [gradeScore, setGradeScore] = useState('');
+  const [gradeWeight, setGradeWeight] = useState('');
   const [gradeSubjectId, setGradeSubjectId] = useState(state.subjects[0]?.id || '');
 
   const [examTitle, setExamTitle] = useState('');
@@ -902,11 +902,13 @@ export function StudyPlannerView({ state, onChange, onOpenMaloxieAi }: StudyPlan
                         label: gradeLabel.trim(),
                         score: Number(gradeScore) || 0,
                         maxScore: 100,
-                        weightPct: Number(gradeWeight) || 10,
+                        weightPct: Number(gradeWeight) || 0,
                       },
                     ],
                   });
                   setGradeLabel('');
+                  setGradeScore('');
+                  setGradeWeight('');
                 }}
                 className="flex flex-wrap gap-2"
               >

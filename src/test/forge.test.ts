@@ -175,6 +175,34 @@ describe('PWA compliance and offline readiness', () => {
       expect(TRANSLATIONS[opt.code].auth.offlineSignInHint.length).toBeGreaterThan(10);
     }
   });
+
+  it('starts all five tool views with blank form inputs instead of hardcoded sample values', () => {
+    const workoutSrc = fs.readFileSync(path.join(ROOT, 'src/components/WorkoutLogView.tsx'), 'utf8');
+    expect(workoutSrc).not.toContain('Push A — Upper Chest & Delts');
+    expect(workoutSrc).not.toContain("useState('7.5')");
+    expect(workoutSrc).not.toContain('useState(7.5)');
+    expect(workoutSrc).not.toContain("useState('100')");
+    expect(workoutSrc).not.toContain("useState('120')");
+    expect(workoutSrc).not.toContain('useState([DEFAULT_WARMUPS[0]])');
+
+    const bodySrc = fs.readFileSync(path.join(ROOT, 'src/components/BodyProgressView.tsx'), 'utf8');
+    expect(bodySrc).not.toContain("useState('75.5')");
+    expect(bodySrc).not.toContain("useState('14.5')");
+    expect(bodySrc).not.toContain("chest: '102.5'");
+    expect(bodySrc).not.toContain("waist: '79.5'");
+
+    const mealSrc = fs.readFileSync(path.join(ROOT, 'src/components/MealPlannerView.tsx'), 'utf8');
+    expect(mealSrc).not.toContain("useState('520')");
+    expect(mealSrc).not.toContain('Chicken breast, 300g, Protein');
+    expect(mealSrc).not.toContain("useState('4.50')");
+
+    const studySrc = fs.readFileSync(path.join(ROOT, 'src/components/StudyPlannerView.tsx'), 'utf8');
+    expect(studySrc).not.toContain("useState('88')");
+    expect(studySrc).not.toContain("useState('20')");
+
+    const habitSrc = fs.readFileSync(path.join(ROOT, 'src/components/HabitTrackerView.tsx'), 'utf8');
+    expect(habitSrc).not.toContain("useState('08:30')");
+  });
 });
 
 describe('Habit reminder & browser notification scheduler', () => {

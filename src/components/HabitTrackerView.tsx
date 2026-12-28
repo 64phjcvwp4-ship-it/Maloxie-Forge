@@ -61,7 +61,7 @@ export function HabitTrackerView({
   // Add Habit Form
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState<HabitCategory>('Focus');
-  const [newReminder, setNewReminder] = useState('08:30');
+  const [newReminder, setNewReminder] = useState('');
   const [newColor, setNewColor] = useState('#a78bfa');
   const [newTag, setNewTag] = useState('');
 

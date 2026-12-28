@@ -144,37 +144,15 @@ export function WorkoutLogView({
   const today = getTodayIso();
   const [tab, setTab] = useState<WorkoutTab>('logger');
 
-  // Active Session State
-  const [sessionTitle, setSessionTitle] = useState('Push A — Upper Chest & Delts');
+  // Active Session State (starts clean so new users enter their own workout)
+  const [sessionTitle, setSessionTitle] = useState('');
   const [sessionDate, setSessionDate] = useState(today);
-  const [templateName, setTemplateName] = useState<string>('Push A — Upper Chest & Delts');
-  const [energyLevel, setEnergyLevel] = useState(8);
-  const [sleepHours, setSleepHours] = useState(7.5);
+  const [templateName, setTemplateName] = useState<string>('');
+  const [energyLevel, setEnergyLevel] = useState(5);
+  const [sleepHours, setSleepHours] = useState('');
   const [injuryNotes, setInjuryNotes] = useState('');
-  const [checkedWarmups, setCheckedWarmups] = useState<string[]>([DEFAULT_WARMUPS[0]]);
-  const [exercises, setExercises] = useState<WorkoutExerciseEntry[]>(() => [
-    {
-      id: `wex-${Date.now()}-1`,
-      name: 'Barbell Bench Press',
-      muscleGroup: 'Chest',
-      restSeconds: 150,
-      sets: [
-        { id: `ws-${Date.now()}-1`, reps: 8, weightKg: 82.5, rpe: 8, completed: false },
-        { id: `ws-${Date.now()}-2`, reps: 8, weightKg: 82.5, rpe: 8.5, completed: false },
-        { id: `ws-${Date.now()}-3`, reps: 6, weightKg: 85, rpe: 9, completed: false },
-      ],
-    },
-    {
-      id: `wex-${Date.now()}-2`,
-      name: 'Overhead Barbell Press',
-      muscleGroup: 'Shoulders',
-      restSeconds: 120,
-      sets: [
-        { id: `ws-${Date.now()}-4`, reps: 8, weightKg: 52.5, rpe: 8, completed: false },
-        { id: `ws-${Date.now()}-5`, reps: 8, weightKg: 52.5, rpe: 8.5, completed: false },
-      ],
-    },
-  ]);
+  const [checkedWarmups, setCheckedWarmups] = useState<string[]>([]);
+  const [exercises, setExercises] = useState<WorkoutExerciseEntry[]>([]);
 
   // Add Exercise Picker
   const [newExName, setNewExName] = useState(EXERCISE_LIBRARY[0].name);
@@ -197,10 +175,10 @@ export function WorkoutLogView({
 
   // Training Goal Form
   const [goalTitle, setGoalTitle] = useState('');
-  const [goalExercise, setGoalExercise] = useState('Barbell Back Squat');
+  const [goalExercise, setGoalExercise] = useState('');
   const [goalMetric, setGoalMetric] = useState<TrainingGoalItem['metricType']>('weight');
-  const [goalStart, setGoalStart] = useState('100');
-  const [goalTarget, setGoalTarget] = useState('120');
+  const [goalStart, setGoalStart] = useState('');
+  const [goalTarget, setGoalTarget] = useState('');
   const [goalDate, setGoalDate] = useState(today);
 
   const restEndAtRef = useRef<number | null>(null);
@@ -391,7 +369,7 @@ export function WorkoutLogView({
       ...(templateName ? { templateName: templateName.slice(0, 100) } : {}),
       isDeload: activeDeloadWeek,
       energyLevel: Math.min(10, Math.max(1, energyLevel)),
-      sleepHours: Math.min(24, Math.max(0, sleepHours)),
+      sleepHours: Math.min(24, Math.max(0, Number(sleepHours) || 0)),
       ...(injuryNotes.trim() ? { injuryNotes: injuryNotes.trim().slice(0, 600) } : {}),
       warmupItems: checkedWarmups,
       exercises: normalizedExercises,
@@ -603,8 +581,9 @@ export function WorkoutLogView({
                       type="text"
                       value={sessionTitle}
                       maxLength={120}
+                      placeholder="e.g., Push Day, Full Body..."
                       onChange={(e) => setSessionTitle(e.target.value)}
-                      className="w-full min-w-0 px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-sm text-[#F3F1EE] focus:outline-none focus:border-[#E89B3C]"
+                      className="w-full min-w-0 px-3 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-sm text-[#F3F1EE] placeholder:text-[#78736D] focus:outline-none focus:border-[#E89B3C]"
                     />
                   </label>
                   <label className="sm:col-span-6 xl:col-span-3 min-w-0 space-y-1 text-xs text-[#A39F99]">
@@ -656,8 +635,9 @@ export function WorkoutLogView({
                       max={24}
                       step={0.5}
                       value={sleepHours}
-                      onChange={(e) => setSleepHours(Number(e.target.value))}
-                      className="w-full px-3 py-1.5 rounded-lg bg-[#1B1B22] border border-white/10 text-xs font-mono-num text-[#F3F1EE]"
+                      placeholder="e.g., 7.5"
+                      onChange={(e) => setSleepHours(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-lg bg-[#1B1B22] border border-white/10 text-xs font-mono-num text-[#F3F1EE] placeholder:text-[#78736D]"
                     />
                   </label>
                   <label className="space-y-1 text-xs text-[#A39F99]">
@@ -1266,18 +1246,20 @@ export function WorkoutLogView({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!goalTitle.trim()) return;
+                  if (!goalTitle.trim() || !goalTarget.trim()) return;
                   onSaveGoal({
                     id: `tg-${Date.now()}`,
                     title: goalTitle.trim().slice(0, 120),
                     exerciseName: goalExercise.slice(0, 100),
                     metricType: goalMetric,
                     startValue: fromDisplayWeight(Number(goalStart) || 0, preferredWeightUnit),
-                    targetValue: fromDisplayWeight(Number(goalTarget) || 100, preferredWeightUnit),
+                    targetValue: fromDisplayWeight(Number(goalTarget) || 0, preferredWeightUnit),
                     targetDate: goalDate,
                     status: 'active',
                   });
                   setGoalTitle('');
+                  setGoalStart('');
+                  setGoalTarget('');
                 }}
                 className="space-y-2 text-xs"
               >
@@ -1295,6 +1277,7 @@ export function WorkoutLogView({
                     onChange={(e) => setGoalExercise(e.target.value)}
                     className="w-full min-w-0 px-2.5 py-2 rounded-lg bg-[#1B1B22] border border-white/10 text-[#F3F1EE]"
                   >
+                    <option value="">Choose exercise...</option>
                     {EXERCISE_LIBRARY.map((ex) => (
                       <option key={ex.name} value={ex.name}>
                         {ex.name}
