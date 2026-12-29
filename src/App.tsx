@@ -19,6 +19,7 @@ import {
   Flame,
   HelpCircle,
   Home,
+  KeyRound,
   LogIn,
   LogOut,
   Menu,
@@ -111,6 +112,7 @@ import {
 } from './components/GettingStartedGuide';
 import { useLanguage } from './contexts/LanguageContext';
 import { SignInHome } from './components/SignInHome';
+import { useLicense } from './components/LicenseGate';
 import { ForgeButton, ForgeIconButton } from './components/ForgeButton';
 import { ForgeBackground } from './components/ForgeBackground';
 import { ForgeCrosshair } from './components/ForgeCrosshair';
@@ -227,6 +229,7 @@ function calcE1RM(weightKg: number, reps: number): number {
 
 export default function App() {
   const { t } = useLanguage();
+  const { license, manageLicense } = useLicense();
   const [activeTool, setActiveTool] = useState<ToolId>('home');
   const [aiScope, setAiScope] = useState<MaloxieScope>('all');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -965,6 +968,8 @@ export default function App() {
             onDismissError={() => setAuthError(null)}
             onSignIn={handleSignIn}
             onEnterDemo={handleEnterDemo}
+            licensePlanName={license?.planName}
+            onManageLicense={manageLicense}
           />
         )}
       </div>
@@ -1123,6 +1128,20 @@ export default function App() {
           </ForgeButton>
           <PWAInstallButton />
           <ContactButton />
+          <button
+            type="button"
+            onClick={manageLicense}
+            className="w-full flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-medium text-zinc-600 hover:text-zinc-950 hover:bg-zinc-950/5 transition whitespace-nowrap"
+          >
+            <KeyRound className="w-3.5 h-3.5 shrink-0" />
+            <span>Manage / Switch License</span>
+          </button>
+          {license?.planName && (
+            <div className="text-center text-[10px] font-medium text-zinc-400 truncate px-2 -mt-2">
+              {license.planName}
+              {license.isSubscription ? ' · Subscription' : ''}
+            </div>
+          )}
           {notifPermission === 'default' && (
             <ForgeButton
               size="md"

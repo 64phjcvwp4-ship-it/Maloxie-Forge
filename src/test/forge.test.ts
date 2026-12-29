@@ -35,6 +35,15 @@ import {
   saveOfflineSnapshot,
   saveOfflineUser,
 } from '../lib/offlineCache';
+import {
+  LICENSE_OFFLINE_GRACE_MS,
+  LICENSE_RECHECK_INTERVAL_MS,
+  clearStoredLicense,
+  isWithinOfflineGrace,
+  loadStoredLicense,
+  saveStoredLicense,
+  verifyLicenseWithServer,
+} from '../lib/license';
 
 const ROOT = path.resolve(__dirname, '../..');
 
@@ -442,5 +451,104 @@ describe('Android install option, support contact, and 6-language switcher', () 
       expect(bundle.alerts.offlineBanner.length).toBeGreaterThan(0);
       expect(bundle.home.capacityHeading(75)).toContain('75');
     }
+  });
+});
+
+describe('Gumroad license gate and verification', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('stores, validates, clears, and checks 7-day offline grace for saved licenses', () => {
+    expect(loadStoredLicense()).toBeNull();
+    const now = Date.now();
+    const saved = {
+      licenseKey: 'ABCD-1234-EFGH-5678',
+      planName: 'Maloxie Forge',
+      isSubscription: false,
+      lastVerifiedAt: now,
+    };
+    saveStoredLicense(saved);
+    expect(loadStoredLicense()).toEqual(saved);
+    expect(isWithinOfflineGrace(saved, now + LICENSE_RECHECK_INTERVAL_MS)).toBe(true);
+    expect(isWithinOfflineGrace(saved, now + LICENSE_OFFLINE_GRACE_MS)).toBe(true);
+    expect(isWithinOfflineGrace(saved, now + LICENSE_OFFLINE_GRACE_MS + 1000)).toBe(false);
+
+    clearStoredLicense();
+    expect(loadStoredLicense()).toBeNull();
+  });
+
+  it('maps server responses cleanly for valid, invalid (403), and unreachable (503) states', async () => {
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true });
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    fetchSpy.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          valid: true,
+          planName: 'All-Access Monthly',
+          isSubscription: true,
+          email: 'buyer@example.com',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    const ok = await verifyLicenseWithServer('KEY-OK', true);
+    expect(ok).toEqual({
+      status: 'valid',
+      planName: 'All-Access Monthly',
+      isSubscription: true,
+      email: 'buyer@example.com',
+    });
+
+    fetchSpy.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ valid: false, reason: 'Activation limit reached for this license key.' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    const rejected = await verifyLicenseWithServer('KEY-LIMIT', true);
+    expect(rejected).toEqual({
+      status: 'invalid',
+      reason: 'Activation limit reached for this license key.',
+    });
+
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify({ valid: false, reason: 'Server unavailable' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const down = await verifyLicenseWithServer('KEY-DOWN', false);
+    expect(down.status).toBe('unreachable');
+  });
+
+  it('wires server endpoint rules, LicenseGate wrapper, and Manage / Switch License button', () => {
+    const serverSrc = fs.readFileSync(path.join(ROOT, 'server.ts'), 'utf8');
+    expect(serverSrc).toContain("'/api/verify-license'");
+    expect(serverSrc).toContain('IwPWs0_3LFq7ElSfSNe_jg==');
+    expect(serverSrc).toContain('dZWTbmLNHnCwENImfaXOdA==');
+    expect(serverSrc).toContain('maxUses: 3');
+    expect(serverSrc).toContain('maxUses: 21');
+    expect(serverSrc).toContain('https://api.gumroad.com/v2/licenses/verify');
+    expect(serverSrc).toContain('refunded');
+    expect(serverSrc).toContain('chargebacked');
+    expect(serverSrc).toContain('subscription_failed_at');
+    expect(serverSrc).toContain('subscription_ended_at');
+    expect(serverSrc).toContain('Activation limit reached for this license key.');
+
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'src/main.tsx'), 'utf8');
+    expect(mainSrc).toContain('<LicenseGate>');
+
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    expect(appSrc).toContain('Manage / Switch License');
+
+    const gateSrc = fs.readFileSync(path.join(ROOT, 'src/components/LicenseGate.tsx'), 'utf8');
+    expect(gateSrc).toContain('maloxieforge@gmail.com');
+    expect(gateSrc).toContain('Unlock App');
+    expect(gateSrc).not.toContain('IwPWs0_3LFq7ElSfSNe_jg==');
+    expect(gateSrc).not.toContain('dZWTbmLNHnCwENImfaXOdA==');
   });
 });

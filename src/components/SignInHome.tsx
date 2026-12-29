@@ -27,6 +27,8 @@ interface SignInHomeProps {
   onDismissError: () => void;
   onSignIn: () => void;
   onEnterDemo: () => void;
+  licensePlanName?: string | null;
+  onManageLicense?: () => void;
 }
 
 const SUITE_MODULES: {
@@ -49,6 +51,8 @@ export function SignInHome({
   onDismissError,
   onSignIn,
   onEnterDemo,
+  licensePlanName,
+  onManageLicense,
 }: SignInHomeProps) {
   const { t } = useLanguage();
   const isOnline = useOnlineStatus();
@@ -179,7 +183,20 @@ export function SignInHome({
             </div>
           </div>
 
-          <p className="text-xs text-zinc-500 pt-1">{t.signIn.footerNote}</p>
+          <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
+            <span>{t.signIn.footerNote}</span>
+            {onManageLicense && (
+              <button
+                type="button"
+                onClick={onManageLicense}
+                className="font-medium text-zinc-600 hover:text-zinc-950 underline-offset-4 hover:underline transition whitespace-nowrap"
+              >
+                {licensePlanName
+                  ? `${licensePlanName} · Manage / Switch License`
+                  : 'Manage / Switch License'}
+              </button>
+            )}
+          </div>
         </section>
 
         {/* Right Column: Suite Overview List */}
