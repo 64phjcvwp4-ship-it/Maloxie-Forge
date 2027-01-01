@@ -106,10 +106,17 @@ import { LanguageSwitcher } from './components/LanguageSwitcher';
 import {
   GettingStartedGuide,
   hasDismissedExamples,
-  hasSeenGuide,
   markExamplesDismissed,
   markGuideSeen,
 } from './components/GettingStartedGuide';
+import {
+  CustomerOnboarding,
+  loadCustomerOnboarding,
+  markOnboardingChecklistDismissed,
+  saveCustomerOnboarding,
+  type CustomerOnboardingResult,
+  type OnboardingFocusId,
+} from './components/CustomerOnboarding';
 import { useLanguage } from './contexts/LanguageContext';
 import { SignInHome } from './components/SignInHome';
 import { useLicense } from './components/LicenseGate';
@@ -245,6 +252,10 @@ export default function App() {
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingComplete, setOnboardingComplete] = useState(false);
+  const [onboardingFocusAreas, setOnboardingFocusAreas] = useState<OnboardingFocusId[]>([]);
+  const [showOnboardingChecklist, setShowOnboardingChecklist] = useState(false);
   const [showExamples, setShowExamples] = useState(false);
 
   // Hydrate initial workspace state from cached offline snapshot when available
@@ -471,9 +482,13 @@ export default function App() {
       }
 
       const scopeKey = nextUser.uid;
+      const existingOnboarding = loadCustomerOnboarding(scopeKey);
+      setOnboardingComplete(Boolean(existingOnboarding?.completed));
+      setOnboardingFocusAreas(existingOnboarding?.focusAreas ?? []);
+      setShowOnboardingChecklist(!existingOnboarding?.checklistDismissed);
       setShowExamples(!hasDismissedExamples(scopeKey));
-      if (!hasSeenGuide(scopeKey)) {
-        setGuideOpen(true);
+      if (!existingOnboarding) {
+        setOnboardingOpen(true);
       }
 
       if (typeof navigator === 'undefined' || navigator.onLine) {
@@ -694,8 +709,12 @@ export default function App() {
     setDemoMode(true);
     setActiveTool('home');
     setShowExamples(!hasDismissedExamples('demo'));
-    if (!hasSeenGuide('demo')) {
-      setGuideOpen(true);
+    const existingOnboarding = loadCustomerOnboarding('demo');
+    setOnboardingComplete(Boolean(existingOnboarding?.completed));
+    setOnboardingFocusAreas(existingOnboarding?.focusAreas ?? []);
+    setShowOnboardingChecklist(!existingOnboarding?.checklistDismissed);
+    if (!existingOnboarding) {
+      setOnboardingOpen(true);
     }
   };
 
@@ -705,6 +724,92 @@ export default function App() {
     setMobileMenuOpen(false);
     setActiveTool('home');
     setGuideOpen(false);
+    setOnboardingOpen(false);
+    setShowOnboardingChecklist(false);
+  };
+
+  const handleCompleteOnboarding = (result: CustomerOnboardingResult) => {
+    const scopeKey = user?.uid || 'demo';
+    saveCustomerOnboarding(scopeKey, {
+      completed: true,
+      focusAreas: result.focusAreas,
+      completedAt: Date.now(),
+      checklistDismissed: false,
+    });
+    setOnboardingComplete(true);
+    setOnboardingFocusAreas(result.focusAreas);
+    setShowOnboardingChecklist(true);
+    setOnboardingOpen(false);
+
+    setPreferredWeightUnit(result.weightUnit);
+    setBodyUnitSystem(result.bodyUnitSystem);
+
+    const nextBodyGoals: BodyGoalSettings = {
+      ...bodyGoals,
+      ...(result.bodyGoalTitle ? { goalTitle: result.bodyGoalTitle } : {}),
+      ...(result.targetWeightKg !== undefined ? { targetWeightKg: result.targetWeightKg } : {}),
+    };
+    setBodyGoals(nextBodyGoals);
+
+    const rootPatch: Record<string, unknown> = {
+      preferredWeightUnit: result.weightUnit,
+      bodyUnitSystem: result.bodyUnitSystem,
+      bodyGoals: nextBodyGoals,
+    };
+    if (result.displayName) {
+      rootPatch.displayName = result.displayName;
+    }
+    void updateRootWorkspace(rootPatch);
+
+    if (result.dailyStudyGoalHours !== undefined) {
+      handleStudyChange({
+        ...studyState,
+        dailyStudyGoalHours: result.dailyStudyGoalHours,
+      });
+    }
+
+    handleMealChange({
+      ...mealState,
+      currencyCode: result.currencyCode,
+      targets: {
+        ...mealState.targets,
+        ...(result.dailyCalories !== undefined ? { calories: result.dailyCalories } : {}),
+        ...(result.dailyProtein !== undefined ? { protein: result.dailyProtein } : {}),
+      },
+    });
+
+    if (result.starterHabit) {
+      void createColItem(
+        'habits',
+        {
+          id: `hab-${Date.now()}`,
+          ...result.starterHabit,
+        },
+        setHabits,
+      );
+    }
+
+    if (result.launchTool !== 'home') {
+      setActiveTool(result.launchTool);
+    }
+  };
+
+  const handleSkipOnboarding = () => {
+    const scopeKey = user?.uid || 'demo';
+    const existing = loadCustomerOnboarding(scopeKey);
+    saveCustomerOnboarding(scopeKey, {
+      completed: existing?.completed ?? false,
+      focusAreas: existing?.focusAreas ?? [],
+      completedAt: existing?.completedAt ?? Date.now(),
+      checklistDismissed: existing?.checklistDismissed ?? false,
+    });
+    setOnboardingOpen(false);
+  };
+
+  const handleDismissOnboardingChecklist = () => {
+    const scopeKey = user?.uid || 'demo';
+    markOnboardingChecklistDismissed(scopeKey);
+    setShowOnboardingChecklist(false);
   };
 
   const handleCloseGuide = () => {
@@ -989,6 +1094,17 @@ export default function App() {
         onClose={handleCloseGuide}
         onOpenTool={selectTool}
       />
+      <CustomerOnboarding
+        open={onboardingOpen}
+        initialDisplayName={displayUser?.displayName || ''}
+        initialWeightUnit={preferredWeightUnit}
+        initialBodyUnitSystem={bodyUnitSystem}
+        initialCurrencyCode={mealState.currencyCode}
+        initialFocusAreas={onboardingFocusAreas}
+        planName={license?.planName}
+        onComplete={handleCompleteOnboarding}
+        onSkip={handleSkipOnboarding}
+      />
 
       {/* Mobile Scrim */}
       {mobileMenuOpen && (
@@ -1228,6 +1344,10 @@ export default function App() {
               authLoading={authLoading}
               showExamples={showExamples}
               onDismissExamples={handleDismissExamples}
+              showOnboardingChecklist={showOnboardingChecklist}
+              onboardingComplete={onboardingComplete}
+              onOpenOnboarding={() => setOnboardingOpen(true)}
+              onDismissOnboardingChecklist={handleDismissOnboardingChecklist}
               onOpenGuide={() => setGuideOpen(true)}
               onSignIn={handleSignIn}
               onOpenTool={selectTool}

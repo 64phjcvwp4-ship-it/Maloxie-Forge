@@ -27,6 +27,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 import AnimatedContent from '@/components/AnimatedContent';
 import { useLanguage } from '../contexts/LanguageContext';
 import { QuickExamplesStrip } from './GettingStartedGuide';
+import { OnboardingChecklist } from './CustomerOnboarding';
 
 interface ForgeHomeProps {
   user: Pick<User, 'displayName' | 'email' | 'photoURL'> | null;
@@ -34,6 +35,10 @@ interface ForgeHomeProps {
   authLoading: boolean;
   showExamples?: boolean;
   onDismissExamples?: () => void;
+  showOnboardingChecklist?: boolean;
+  onboardingComplete?: boolean;
+  onOpenOnboarding?: () => void;
+  onDismissOnboardingChecklist?: () => void;
   onOpenGuide?: () => void;
   onSignIn: () => void;
   onOpenTool: (tool: ToolId) => void;
@@ -51,6 +56,10 @@ export function ForgeHome({
   authLoading,
   showExamples = false,
   onDismissExamples,
+  showOnboardingChecklist = false,
+  onboardingComplete = false,
+  onOpenOnboarding,
+  onDismissOnboardingChecklist,
   onOpenGuide,
   onSignIn,
   onOpenTool,
@@ -238,6 +247,19 @@ export function ForgeHome({
             <PWAInstallButton compact />
           </div>
         </header>
+
+        {showOnboardingChecklist && onOpenOnboarding && onDismissOnboardingChecklist && (
+          <OnboardingChecklist
+            setupComplete={onboardingComplete}
+            hasStudyActivity={studyState.tasks.length > 0 || studyState.sessions.length > 0}
+            hasMealPlanned={todayMealIds.length > 0}
+            hasFitnessEntry={workouts.length > 0 || weightLogs.length > 0}
+            hasHabit={habits.length > 0}
+            onOpenWizard={onOpenOnboarding}
+            onOpenTool={onOpenTool}
+            onDismiss={onDismissOnboardingChecklist}
+          />
+        )}
 
         {showExamples && onDismissExamples && (
           <QuickExamplesStrip onOpenTool={onOpenTool} onDismiss={onDismissExamples} />

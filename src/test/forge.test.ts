@@ -44,6 +44,12 @@ import {
   saveStoredLicense,
   verifyLicenseWithServer,
 } from '../lib/license';
+import {
+  hasCompletedCustomerOnboarding,
+  loadCustomerOnboarding,
+  markOnboardingChecklistDismissed,
+  saveCustomerOnboarding,
+} from '../components/CustomerOnboarding';
 
 const ROOT = path.resolve(__dirname, '../..');
 
@@ -550,5 +556,47 @@ describe('Gumroad license gate and verification', () => {
     expect(gateSrc).toContain('Unlock App');
     expect(gateSrc).not.toContain('IwPWs0_3LFq7ElSfSNe_jg==');
     expect(gateSrc).not.toContain('dZWTbmLNHnCwENImfaXOdA==');
+  });
+});
+
+describe('Customer onboarding wizard and checklist', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('persists onboarding completion, focus areas, and checklist dismissal per user scope', () => {
+    expect(loadCustomerOnboarding('u-1')).toBeNull();
+    expect(hasCompletedCustomerOnboarding('u-1')).toBe(false);
+
+    saveCustomerOnboarding('u-1', {
+      completed: true,
+      focusAreas: ['workout', 'meals'],
+      completedAt: Date.now(),
+      checklistDismissed: false,
+    });
+    expect(hasCompletedCustomerOnboarding('u-1')).toBe(true);
+    expect(loadCustomerOnboarding('u-1')?.focusAreas).toEqual(['workout', 'meals']);
+    expect(loadCustomerOnboarding('u-2')).toBeNull();
+
+    markOnboardingChecklistDismissed('u-1');
+    expect(loadCustomerOnboarding('u-1')?.checklistDismissed).toBe(true);
+    expect(hasCompletedCustomerOnboarding('u-1')).toBe(true);
+  });
+
+  it('portals onboarding above the sidebar, keeps goal fields blank, and wires into App and ForgeHome', () => {
+    const src = fs.readFileSync(path.join(ROOT, 'src/components/CustomerOnboarding.tsx'), 'utf8');
+    expect(src).toContain('createPortal(');
+    expect(src).toMatch(/z-\[(60|65|70)\]/);
+    expect(src).toContain('OnboardingChecklist');
+    expect(src).not.toContain("useState('2200')");
+    expect(src).not.toContain("useState('150')");
+    expect(src).not.toContain("useState('75.5')");
+
+    const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+    expect(appSrc).toContain('<CustomerOnboarding');
+    expect(appSrc).toContain('showOnboardingChecklist');
+
+    const homeSrc = fs.readFileSync(path.join(ROOT, 'src/components/ForgeHome.tsx'), 'utf8');
+    expect(homeSrc).toContain('<OnboardingChecklist');
   });
 });
